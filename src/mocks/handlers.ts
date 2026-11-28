@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import { authHandlers } from './authHandlers';
 import type {
   CategoryRequest,
   CategoryResponse,
@@ -128,6 +129,7 @@ const insertCategory = (
 };
 
 export const handlers = [
+  ...authHandlers,
   http.get('/api/categories', () => respond(categories, 'Categories loaded.')),
   http.post('/api/admin/categories', async ({ request }) => {
     const payload = (await request.json()) as CategoryRequest;
