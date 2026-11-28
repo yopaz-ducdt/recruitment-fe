@@ -17,6 +17,12 @@ Tài liệu này dành cho thành viên phụ trách **Frontend (`recruitment-fe
 - **HTTP Client**: `axios` kết hợp cấu hình Interceptor gắn Bearer Token và tự động refresh token khi gặp 401.
 - **Proxy Dev**: Đã cấu hình trong `vite.config.ts` để proxy toàn bộ `/api` sang `http://localhost:8080`.
 
+### Quy Ước Import
+- Dùng `@/` cho import giữa các thư mục bên trong `src/`, ví dụ `@/components/ui/Button` hoặc `@/services/authApi`.
+- Dùng `./` cho file cùng thư mục hoặc module lân cận, ví dụ `./LoadingSpinner`.
+- Alias `@/` trỏ tới `src/`; giữ mapping đồng bộ giữa `tsconfig.app.json` và `vite.config.ts`.
+- Ưu tiên utility Tailwind v4 hiện hành như `bg-linear-to-r`, `shadow-xs`, `backdrop-blur-xs`, `outline-hidden`; dùng opacity modifier như `bg-primary/10`.
+
 ---
 
 ## 2. Cấu Trúc Thư Mục Đề Xuất Cho `recruitment-fe/src/`

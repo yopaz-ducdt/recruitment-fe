@@ -13,11 +13,11 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
     'bg-primary text-white shadow-sm hover:bg-primary-strong active:bg-primary-strong',
-  secondary: 'bg-ai text-white shadow-sm hover:bg-teal-700 active:bg-teal-800',
+  secondary: 'bg-ai text-white shadow-sm hover:bg-ai/90 active:bg-ai/80',
   outline:
-    'border border-line bg-surface text-ink shadow-sm hover:border-slate-300 hover:bg-surface-muted',
+    'border border-line bg-surface text-ink shadow-sm hover:bg-surface-muted',
   ghost: 'text-muted hover:bg-surface-muted hover:text-ink',
-  danger: 'bg-danger text-white shadow-sm hover:bg-red-700 active:bg-red-800',
+  danger: 'bg-danger text-white shadow-sm hover:bg-danger/90 active:bg-danger/80',
 }
 
 const sizeClasses: Record<ButtonSize, string> = {

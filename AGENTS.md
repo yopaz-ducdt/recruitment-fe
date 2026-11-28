@@ -63,20 +63,28 @@ src/
 └── main.tsx            # Application entry point
 ```
 
+### 3.1. Import Path Convention
+- Use the `@/` alias for imports that cross directories under `src/` (for example, `@/components/ui/Button` or `@/services/authApi`).
+- Keep relative imports for files in the same directory or a nearby sibling module (for example, `./LoadingSpinner`).
+- The alias is rooted at `recruitment-fe/src` and must stay synchronized between `tsconfig.app.json` and `vite.config.ts`.
+- Do not add `baseUrl` just to configure this alias; TypeScript `paths` can be used without it.
+
 ---
 
 ## 4. UI/UX Design System
 
-The canonical design system lives in `src/index.css` and `src/components/ui`; see `../docs/ui_ux_design_system.md` for its principles and usage. Stitch's **Intelligent Precision Talent Architecture** screens are visual references only. Use them for product context and inspiration, not as pixel-perfect specifications or a source of truth. Prioritize a more polished, calm, responsive, and accessible experience while keeping the established blue-and-teal brand direction.
+The canonical design system lives in `src/index.css` and `src/components/ui`; see the [UI/UX design system](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/ui_ux_design_system.md) for its principles and usage. Stitch's **Intelligent Precision Talent Architecture** screens are visual references only. Use them for product context and inspiration, not as pixel-perfect specifications or a source of truth. Prioritize a polished, calm, responsive, and accessible experience while keeping the established blue-and-teal brand direction.
 
 ### 4.1. Typography
 - **Primary Font**: `Inter` (body copy uses `line-height >= 1.4`; headings may use the tighter shared scale for hierarchy).
 - **Tabular Figures**: Always apply Tailwind class `tabular-nums` for numeric figures (salaries, percentages, applicant counts, AI matching scores) to prevent layout shifts.
 
 ### 4.2. Color Tokens
-- **Primary (Royal Tech Blue)**: `#1D4ED8` (`blue-700`) — Primary actions, active navigation states, verified badges.
-- **Secondary / AI Core (Deep Teal)**: `#0D9488` (`teal-600`) — AI parsing highlights, skill fit indicators, radar charts.
-- **Tertiary (Cyan Accent)**: `#06B6D4` (`cyan-500`) — AI action gradients, status progress bars.
+- Define shared colors and typography with Tailwind CSS v4 `@theme` variables in `src/index.css`; do not create a legacy `tailwind.config.js`.
+- Use semantic utilities such as `bg-primary`, `bg-ai-soft`, `text-ink`, `text-muted`, `border-line`, and `bg-success-soft` instead of repeating raw hex values or unrelated palette colors in components.
+- **Primary (Royal Tech Blue)**: `#1D4ED8` — Primary actions, active navigation states, verified badges.
+- **AI (Deep Teal)**: `#0D9488` — AI parsing highlights, skill fit indicators, radar charts.
+- **Cyan Accent**: `#06B6D4` — AI action accents and progress bars.
 - **Canvas**: `#F6F8FC` — Page background.
 - **Surface**: `#FFFFFF` — Cards, modals, dropdown containers.
 - **Muted Surface**: `#F1F5F9` — Subtle supporting backgrounds.
@@ -85,9 +93,14 @@ The canonical design system lives in `src/index.css` and `src/components/ui`; se
 - **Status Colors**:
   - `success`: `#059669` (High match score $\ge 85\%$, verified state).
   - `warning`: `#D97706` (Pending approvals, action required).
-  - `error`: `#DC2626` (Form validation errors, rejected status, closed jobs).
+  - `danger`: `#DC2626` (Form validation errors, rejected status, closed jobs).
 
-### 4.3. Corner Radii
+### 4.3. Tailwind CSS v4 Utilities
+- Use v4 utility names, including `bg-linear-to-r` / `bg-linear-to-tr` for gradients, `shadow-xs` for the small shadow scale, `backdrop-blur-xs`, and `outline-hidden`.
+- Use the shared `rounded-control`, `rounded-panel`, and `rounded-hero` radii for controls, panels, and hero surfaces.
+- Use opacity modifiers such as `bg-primary/10`; do not use removed `*-opacity-*` utilities.
+
+### 4.4. Corner Radii
 - `rounded-control` (12px): Action buttons and inputs.
 - `rounded-panel` (16px): Cards, sticky filter panels, and dialog frames.
 - `rounded-hero` (24px): Hero containers and summary dashboards.
@@ -105,7 +118,7 @@ The canonical design system lives in `src/index.css` and `src/components/ui`; se
 
 ## 5. Backend Contract & API Integration
 
-> **CRITICAL RULE**: Never hallucinate API endpoints or request/response fields. All payloads and DTOs must match `../docs/api_specifications.md` and `docs/FRONTEND_DEVELOPMENT_GUIDE.md` with 100% precision.
+> **CRITICAL RULE**: Never hallucinate API endpoints or request/response fields. All payloads and DTOs must match [API specifications](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/api_specifications.md) and `docs/FRONTEND_DEVELOPMENT_GUIDE.md` with 100% precision.
 
 1. **Centralized HTTP Client**:
    - All network calls must pass through `src/services/apiClient.ts`.

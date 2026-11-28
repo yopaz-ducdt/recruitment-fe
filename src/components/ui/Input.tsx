@@ -22,9 +22,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   const generatedId = useId()
   const id = providedId ?? generatedId
   const messageId = `${id}-message`
-  const describedBy = [ariaDescribedBy, hint || error ? messageId : undefined]
-    .filter(Boolean)
-    .join(' ') || undefined
+  const describedBy =
+    [ariaDescribedBy, hint || error ? messageId : undefined]
+      .filter(Boolean)
+      .join(' ') || undefined
 
   return (
     <div className="grid gap-1.5">
@@ -44,7 +45,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={`h-11 w-full rounded-control border bg-surface px-3.5 text-sm text-ink shadow-sm outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-slate-400 focus:border-primary focus:ring-4 focus:ring-primary/10 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted ${
+        className={`h-11 w-full rounded-control border bg-surface px-3.5 text-sm text-ink shadow-sm outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-muted/70 focus:border-primary focus:ring-4 focus:ring-primary/10 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted ${
           error ? 'border-danger focus:border-danger focus:ring-danger/10' : 'border-line'
         } ${className}`}
         {...props}

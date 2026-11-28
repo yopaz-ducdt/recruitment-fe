@@ -2,6 +2,10 @@
 
 > Giao diện người dùng cho nền tảng tuyển dụng thông minh **DDAMatch (TalentMatch)**, tích hợp AI phân tích CV, tính điểm tương thích công việc và quản lý quy trình phỏng vấn.
 
+## 📚 Tài liệu dự án
+
+Tài liệu dùng chung cho Frontend, Backend, AI và thiết kế nằm tại [recruitment-docs](https://github.com/yopaz-ducdt/recruitment-docs), gồm [đặc tả API](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/api_specifications.md), [design system](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/ui_ux_design_system.md) và [roadmap](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/project_roadmap_and_decisions.md).
+
 ---
 
 ## 🚀 Công Nghệ Sử Dụng
@@ -11,7 +15,7 @@
 | **Core Framework** | **React 19** (`^19.3.x`) | Kiến trúc Component hiện đại, React Server Actions / Hooks mới |
 | **Language** | **TypeScript** (`~6.0.x`) | Chế độ `strict: true`, nghiêm cấm `any` |
 | **Build Tool** | **Vite 8** (`^8.3.x`) | Bundler siêu tốc, HMR, hỗ trợ proxy API `/api` |
-| **Styling** | **Tailwind CSS v4** (`^4.3.x`) | Tích hợp trực tiếp qua `@tailwindcss/vite`, cấu hình biến `@theme` trong CSS |
+| **Styling** | **Tailwind CSS v4** (`^4.3.x`) | Tích hợp qua `@tailwindcss/vite`; design tokens trong `src/index.css` bằng `@theme` |
 | **Routing** | **React Router v7** (`^7.18.x`) | Quản lý route đa phân hệ, Route Guard theo quyền (RBAC) |
 | **Server State** | **TanStack React Query v5** (`^5.108.x`) | Quản lý cache, polling, optimistic updates (cú pháp object `useQuery`) |
 | **HTTP Client** | **Axios** (`^1.21.x`) | Instance tập trung với interceptor tự động refresh token khi gặp `401` |
@@ -22,7 +26,7 @@
 
 ## 📐 Kiến Trúc Giao Diện & Design System
 
-Design tokens và component dùng chung trong `src/index.css` và `src/components/ui` là nguồn chuẩn để triển khai giao diện. Màn hình Stitch **Intelligent Precision Talent Architecture** chỉ dùng làm tài liệu tham khảo về phong cách và ngữ cảnh sản phẩm, không cần sao chép nguyên mẫu. Xem nguyên tắc và danh mục màn hình tham khảo tại [`ui_ux_design_system.md`](../recruitment-docs/docs/ui_ux_design_system.md):
+Design tokens và component dùng chung trong `src/index.css` và `src/components/ui` là nguồn chuẩn để triển khai giao diện. Màn hình Stitch **Intelligent Precision Talent Architecture** chỉ dùng làm tài liệu tham khảo về phong cách và ngữ cảnh sản phẩm, không cần sao chép nguyên mẫu. Xem nguyên tắc và danh mục màn hình tham khảo tại [UI/UX design system](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/ui_ux_design_system.md):
 
 - **Kiểu chữ (Typography)**: Phông nền chuẩn `Inter` (`line-height >= 1.4`). Bắt buộc dùng `tabular-nums` cho số liệu, mức lương, phần trăm và điểm AI Matching.
 - **Bảng màu chủ đạo (Color Palette)**:
@@ -30,9 +34,17 @@ Design tokens và component dùng chung trong `src/index.css` và `src/component
   - **Secondary / AI Core (Deep Teal)**: `#0D9488` — Điểm nhấn AI, radar chart, nhãn kỹ năng tương thích.
   - **Tertiary (Cyan Accent)**: `#06B6D4` — Dải màu gradient AI, tiến trình xử lý.
   - **Canvas / Surface**: `#F6F8FC` / `#FFFFFF` — Nền trang và bề mặt nội dung.
-  - **Status**: Success `#059669`, Warning `#D97706`, Error `#DC2626`.
+  - **Muted Surface / Ink / Muted Text / Line**: `#F1F5F9` / `#172033` / `#64748B` / `#E2E8F0`.
+  - **Status**: Success `#059669`, Warning `#D97706`, Danger `#DC2626`.
 - **Bo góc (Corner Radii)**: `rounded-control` (12px) cho button/input; `rounded-panel` (16px) cho card; `rounded-hero` (24px) cho hero/dashboard; `rounded-full` cho badge và avatar.
 - **Components dùng chung**: `Button`, `Input`, `Card`, `Badge`, `Spinner`, `Skeleton` từ `src/components/ui`.
+
+## 📦 Quy Ước Import
+
+- Dùng alias `@/` cho import giữa các thư mục trong `src/`, ví dụ `@/components/ui/Card` hoặc `@/hooks/useAuth`.
+- Giữ import tương đối `./` cho module cùng thư mục hoặc file lân cận, ví dụ `./LoadingSpinner`.
+- Alias `@/` ánh xạ tới `src/` và được cấu hình trong `tsconfig.app.json` cùng `vite.config.ts`; hai mapping phải luôn đồng bộ.
+- Dùng utility Tailwind v4 hiện hành như `bg-linear-to-r`, `shadow-xs`, `backdrop-blur-xs`, `outline-hidden` và opacity modifier (`bg-primary/10`).
 
 ---
 
@@ -158,9 +170,9 @@ Dự án áp dụng quy chuẩn phát triển nghiêm ngặt hỗ trợ cả l�
 
 ## 📚 Tài Liệu Kỹ Thuật Liên Quan
 
-- 📘 [Hướng dẫn triển khai Frontend chi tiết (`docs/FRONTEND_DEVELOPMENT_GUIDE.md`)](file:///home/ducdt/Other/docs/FRONTEND_DEVELOPMENT_GUIDE.md)
-- 🔌 [Đặc tả API Backend toàn diện (`docs/api_specifications.md`)](file:///home/ducdt/Other/docs/api_specifications.md)
-- 🎨 [Đặc tả Hệ thống Thiết kế UI/UX Stitch (`docs/ui_ux_design_system.md`)](file:///home/ducdt/Other/docs/ui_ux_design_system.md)
-- 🗄️ [Từ điển Dữ liệu Cơ sở Dữ liệu (`docs/database_schema.md`)](file:///home/ducdt/Other/docs/database_schema.md)
-- 🗺️ [Lộ trình Dự án & Các Quyết định Kỹ thuật (`docs/project_roadmap_and_decisions.md`)](file:///home/ducdt/Other/docs/project_roadmap_and_decisions.md)
-- 🌐 [Kho Tri thức Dự án Toàn Diện (`docs/README.md`)](file:///home/ducdt/Other/docs/README.md)
+- 📘 [Hướng dẫn triển khai Frontend chi tiết (`docs/FRONTEND_DEVELOPMENT_GUIDE.md`)](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/FRONTEND_DEVELOPMENT_GUIDE.md)
+- 🔌 [Đặc tả API Backend toàn diện (`docs/api_specifications.md`)](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/api_specifications.md)
+- 🎨 [Đặc tả Hệ thống Thiết kế UI/UX Stitch (`docs/ui_ux_design_system.md`)](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/ui_ux_design_system.md)
+- 🗄️ [Từ điển Dữ liệu Cơ sở Dữ liệu (`docs/database_schema.md`)](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/database_schema.md)
+- 🗺️ [Lộ trình Dự án & Các Quyết định Kỹ thuật (`docs/project_roadmap_and_decisions.md`)](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/project_roadmap_and_decisions.md)
+- 🌐 [Kho Tri thức Dự án Toàn Diện (`docs/README.md`)](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/README.md)
