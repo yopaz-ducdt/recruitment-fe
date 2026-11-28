@@ -65,30 +65,41 @@ src/
 
 ---
 
-## 4. UI/UX Design System Tokens (Stitch)
+## 4. UI/UX Design System
 
-The UI adheres to the **Intelligent Precision Talent Architecture** design system (see `../docs/ui_ux_design_system.md`):
+The canonical design system lives in `src/index.css` and `src/components/ui`; see `../docs/ui_ux_design_system.md` for its principles and usage. Stitch's **Intelligent Precision Talent Architecture** screens are visual references only. Use them for product context and inspiration, not as pixel-perfect specifications or a source of truth. Prioritize a more polished, calm, responsive, and accessible experience while keeping the established blue-and-teal brand direction.
 
 ### 4.1. Typography
-- **Primary Font**: `Inter` (ensure `line-height >= 1.4` for optimal text rendering).
+- **Primary Font**: `Inter` (body copy uses `line-height >= 1.4`; headings may use the tighter shared scale for hierarchy).
 - **Tabular Figures**: Always apply Tailwind class `tabular-nums` for numeric figures (salaries, percentages, applicant counts, AI matching scores) to prevent layout shifts.
 
 ### 4.2. Color Tokens
 - **Primary (Royal Tech Blue)**: `#1D4ED8` (`blue-700`) — Primary actions, active navigation states, verified badges.
 - **Secondary / AI Core (Deep Teal)**: `#0D9488` (`teal-600`) — AI parsing highlights, skill fit indicators, radar charts.
 - **Tertiary (Cyan Accent)**: `#06B6D4` (`cyan-500`) — AI action gradients, status progress bars.
-- **Surface**: `#FAF8FF` — Page canvas background.
-- **Surface Container Lowest**: `#FFFFFF` — Cards, modals, dropdown containers.
+- **Canvas**: `#F6F8FC` — Page background.
+- **Surface**: `#FFFFFF` — Cards, modals, dropdown containers.
+- **Muted Surface**: `#F1F5F9` — Subtle supporting backgrounds.
+- **Ink / Muted Text**: `#172033` / `#64748B`.
+- **Line**: `#E2E8F0` — Borders and dividers.
 - **Status Colors**:
-  - `success`: `#10B981` (High match score $\ge 85\%$, verified state).
-  - `warning`: `#F59E0B` (Pending approvals, action required).
-  - `error`: `#EF4444` / `#BA1A1A` (Form validation errors, rejected status, closed jobs).
+  - `success`: `#059669` (High match score $\ge 85\%$, verified state).
+  - `warning`: `#D97706` (Pending approvals, action required).
+  - `error`: `#DC2626` (Form validation errors, rejected status, closed jobs).
 
 ### 4.3. Corner Radii
-- `rounded` (8px): Action buttons, inputs, dropdown menus.
-- `rounded-lg` (16px): Job listing cards, sticky filter panels, dialog frames.
-- `rounded-xl` (24px): Hero containers, summary metric dashboards.
+- `rounded-control` (12px): Action buttons and inputs.
+- `rounded-panel` (16px): Cards, sticky filter panels, and dialog frames.
+- `rounded-hero` (24px): Hero containers and summary dashboards.
 - `rounded-full`: AI Match badges (`⚡ 94% Match`), verified chips, avatars.
+
+### 4.4. Shared UI Primitives & Motion
+
+- Import reusable primitives from `@/components/ui`: `Button`, `Input`, `Card`, `Badge`, `Spinner`, and `Skeleton`. Extend these primitives when a real repeated need appears instead of creating one-off visual variants.
+- Use semantic tokens (`primary`, `ai`, `canvas`, `surface`, `ink`, `muted`, `line`, and status colors) instead of repeating raw color values in feature pages.
+- Keep interactions restrained and consistent: short color/shadow transitions, clear hover and focus states, and no movement that distracts from task completion.
+- Respect `prefers-reduced-motion`; asynchronous UI must include a visible loading, empty, and error state where applicable.
+- Every control must have a visible keyboard focus state and an accessible name; associate form labels and validation messages with their inputs.
 
 ---
 

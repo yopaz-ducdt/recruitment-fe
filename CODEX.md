@@ -62,18 +62,18 @@ src/
 
 ---
 
-## 4. UI/UX Design System Tokens (Stitch)
+## 4. UI/UX Design System
 
-Follow the **Intelligent Precision Talent Architecture** (see `../docs/ui_ux_design_system.md`):
+Use the shared tokens in `src/index.css` and primitives in `src/components/ui` as the implementation source of truth (see `../docs/ui_ux_design_system.md`). Stitch's **Intelligent Precision Talent Architecture** screens are visual references only, not pixel-perfect specifications.
 
 - **Typography**: Font family `Inter` with `line-height >= 1.4`. Apply `tabular-nums` for all numbers, salaries, percentages, and AI matching scores.
 - **Color Palette**:
   - Primary (Royal Tech Blue): `#1D4ED8` (`blue-700`) — Primary actions, verified badges.
-  - Secondary / AI Core (Deep Teal): `#0D9488` (`teal-600`) — AI parsing highlights, skill fit badges.
-  - Tertiary (Cyan Accent): `#06B6D4` (`cyan-500`) — AI action gradients, status progress.
-  - Surface Background: `#FAF8FF` — Page canvas.
-  - Surface Container Lowest: `#FFFFFF` — Cards, modals.
-  - Status: Success `#10B981` ($\ge 85\%$ match), Warning `#F59E0B`, Error `#EF4444`.
+  - AI (Deep Teal): `#0D9488` — AI parsing highlights and skill-fit badges.
+  - Cyan Accent: `#06B6D4` — AI accents and progress.
+  - Canvas / Surface: `#F6F8FC` / `#FFFFFF`.
+  - Status: Success `#059669`, Warning `#D97706`, Error `#DC2626`.
+- **Shared primitives**: Reuse `Button`, `Input`, `Card`, `Badge`, `Spinner`, and `Skeleton` from `@/components/ui`.
 
 ---
 

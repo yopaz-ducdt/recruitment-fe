@@ -7,7 +7,7 @@ Tài liệu này dành cho thành viên phụ trách **Frontend (`recruitment-fe
 ## 1. Tổng Quan Công Nghệ & Khung Ứng Dụng
 
 - **Framework**: React 19 + TypeScript + Vite 8.
-- **Styling**: Tailwind CSS v4 bám sát Design System *Intelligent Precision Talent Architecture* trên Stitch (Font: `Inter`, Màu chủ đạo: `#1D4ED8`, AI Teal: `#0D9488`).
+- **Styling**: Tailwind CSS v4 dùng token và component dùng chung trong `src/index.css` và `src/components/ui`. Stitch *Intelligent Precision Talent Architecture* chỉ là tham khảo phong cách; không sao chép nguyên mẫu.
 - **Routing**: `react-router-dom` v7 — phân chia 4 Layout:
   1. `AuthLayout`: Dành cho các trang đăng nhập, đăng ký, quên/đặt lại mật khẩu.
   2. `CandidateLayout`: Header tìm việc, menu ứng viên, thông báo, avatar.
