@@ -86,10 +86,10 @@ export const Login: React.FC = () => {
   return (
     <Card className="w-full">
       <div className="mb-6 text-center">
-        <h1 className="text-2xl font-bold text-on-surface tracking-tight">
+        <h1 className="text-2xl font-bold text-ink tracking-tight">
           Đăng nhập hệ thống
         </h1>
-        <p className="mt-1.5 text-xs text-on-surface-variant">
+        <p className="mt-1.5 text-xs text-muted">
           Truy cập tài khoản DDAMatch của bạn
         </p>
       </div>
@@ -142,8 +142,8 @@ export const Login: React.FC = () => {
         </Button>
       </form>
 
-      <div className="mt-6 pt-5 border-t border-outline-variant/40 text-center space-y-2">
-        <p className="text-xs text-on-surface-variant">
+      <div className="mt-6 pt-5 border-t border-line/40 text-center space-y-2">
+        <p className="text-xs text-muted">
           Chưa có tài khoản Ứng viên?{' '}
           <Link
             to="/register"
@@ -152,11 +152,11 @@ export const Login: React.FC = () => {
             Đăng ký tìm việc
           </Link>
         </p>
-        <p className="text-xs text-on-surface-variant">
+        <p className="text-xs text-muted">
           Bạn là Nhà tuyển dụng?{' '}
           <Link
             to="/register-recruiter"
-            className="text-secondary font-semibold hover:underline"
+            className="text-ai font-semibold hover:underline"
           >
             Đăng ký tuyển dụng
           </Link>

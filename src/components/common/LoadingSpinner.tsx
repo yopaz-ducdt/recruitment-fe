@@ -20,7 +20,7 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
       <div
         className={`${sizeClasses} rounded-full border-primary border-t-transparent animate-spin`}
       />
-      {label && <p className="text-xs text-outline font-medium">{label}</p>}
+      {label && <p className="text-xs text-muted font-medium">{label}</p>}
     </div>
   );
 };

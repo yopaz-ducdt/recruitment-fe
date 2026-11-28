@@ -1,30 +1,29 @@
-import React from 'react';
+import type { HTMLAttributes } from 'react'
 
-export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-  variant?: 'primary' | 'secondary' | 'success' | 'warning' | 'error' | 'neutral';
+type BadgeVariant = 'neutral' | 'primary' | 'ai' | 'success' | 'warning' | 'danger'
+
+type BadgeProps = HTMLAttributes<HTMLSpanElement> & {
+  variant?: BadgeVariant
 }
 
-export const Badge: React.FC<BadgeProps> = ({
-  children,
-  variant = 'primary',
+const variantClasses: Record<BadgeVariant, string> = {
+  neutral: 'bg-surface-muted text-muted',
+  primary: 'bg-primary-soft text-primary',
+  ai: 'bg-ai-soft text-ai',
+  success: 'bg-success-soft text-success',
+  warning: 'bg-warning-soft text-warning',
+  danger: 'bg-danger-soft text-danger',
+}
+
+export function Badge({
+  variant = 'neutral',
   className = '',
   ...props
-}) => {
-  const variantStyles = {
-    primary: 'bg-primary/10 text-primary border-primary/20',
-    secondary: 'bg-secondary/10 text-secondary border-secondary/20',
-    success: 'bg-success/10 text-success border-success/20',
-    warning: 'bg-warning/10 text-warning border-warning/20',
-    error: 'bg-error/10 text-error border-error/20',
-    neutral: 'bg-surface-container text-on-surface-variant border-outline-variant',
-  }[variant];
-
+}: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border tabular-nums ${variantStyles} ${className}`}
+      className={`inline-flex min-h-6 items-center rounded-full px-2.5 py-1 text-xs font-semibold leading-none ${variantClasses[variant]} ${className}`}
       {...props}
-    >
-      {children}
-    </span>
-  );
-};
+    />
+  )
+}

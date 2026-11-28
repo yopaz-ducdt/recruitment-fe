@@ -59,10 +59,10 @@ export const ResetPassword: React.FC = () => {
   return (
     <Card className="w-full">
       <div className="mb-6 text-center">
-        <h1 className="text-2xl font-bold text-on-surface tracking-tight">
+        <h1 className="text-2xl font-bold text-ink tracking-tight">
           Đặt lại mật khẩu
         </h1>
-        <p className="mt-1.5 text-xs text-on-surface-variant">
+        <p className="mt-1.5 text-xs text-muted">
           Nhập mật khẩu mới an toàn cho tài khoản của bạn
         </p>
       </div>
@@ -105,7 +105,7 @@ export const ResetPassword: React.FC = () => {
               required
               autoComplete="new-password"
               placeholder="Ít nhất 8 ký tự gồm chữ và số"
-              helperText="Tối thiểu 8 ký tự, gồm ít nhất một chữ cái và một số"
+              hint="Tối thiểu 8 ký tự, gồm ít nhất một chữ cái và một số"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
             />
@@ -131,7 +131,7 @@ export const ResetPassword: React.FC = () => {
             </Button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-outline-variant/40 text-center">
+          <div className="mt-6 pt-5 border-t border-line/40 text-center">
             <Link
               to="/login"
               className="text-xs text-primary font-semibold hover:underline"

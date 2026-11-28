@@ -1,28 +1,31 @@
-import React from 'react';
+import type { HTMLAttributes } from 'react'
 
-export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
-  padding?: 'none' | 'sm' | 'md' | 'lg';
+type CardProps = HTMLAttributes<HTMLDivElement> & {
+  interactive?: boolean
+  padding?: 'none' | 'sm' | 'md' | 'lg'
 }
 
-export const Card: React.FC<CardProps> = ({
-  children,
+const paddingClasses = {
+  none: 'p-0',
+  sm: 'p-4',
+  md: 'p-6',
+  lg: 'p-8',
+}
+
+export function Card({
+  interactive = false,
   padding = 'md',
   className = '',
   ...props
-}) => {
-  const paddingStyles = {
-    none: 'p-0',
-    sm: 'p-4',
-    md: 'p-6',
-    lg: 'p-8',
-  }[padding];
-
+}: CardProps) {
   return (
     <div
-      className={`bg-surface-container-lowest rounded-2xl border border-outline-variant/50 shadow-xs ${paddingStyles} ${className}`}
+      className={`rounded-panel border border-line bg-surface shadow-panel ${paddingClasses[padding]} ${
+        interactive
+          ? 'transition-[border-color,box-shadow,transform] duration-200 ease-out motion-safe:hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-panel-hover'
+          : ''
+      } ${className}`}
       {...props}
-    >
-      {children}
-    </div>
-  );
-};
+    />
+  )
+}

@@ -80,10 +80,10 @@ export const VerifyEmail: React.FC = () => {
   return (
     <Card className="w-full">
       <div className="mb-6 text-center">
-        <h1 className="text-2xl font-bold text-on-surface tracking-tight">
+        <h1 className="text-2xl font-bold text-ink tracking-tight">
           Xác thực Email
         </h1>
-        <p className="mt-1.5 text-xs text-on-surface-variant">
+        <p className="mt-1.5 text-xs text-muted">
           Kích hoạt tài khoản để trải nghiệm toàn bộ tính năng
         </p>
       </div>
@@ -97,7 +97,7 @@ export const VerifyEmail: React.FC = () => {
       {!isLoading && status === 'success' && (
         <div className="space-y-4">
           <Alert type="success" title="Thành công" message={message} />
-          <p className="text-xs text-on-surface-variant text-center">
+          <p className="text-xs text-muted text-center">
             Tài khoản của bạn đã được kích hoạt. Hãy đăng nhập để bắt đầu!
           </p>
           <div className="text-center pt-2">
@@ -114,8 +114,8 @@ export const VerifyEmail: React.FC = () => {
         <div className="space-y-5">
           <Alert type="error" title="Xác thực không thành công" message={message} />
 
-          <div className="pt-2 border-t border-outline-variant/40">
-            <h2 className="text-xs font-semibold text-on-surface mb-2">
+          <div className="pt-2 border-t border-line/40">
+            <h2 className="text-xs font-semibold text-ink mb-2">
               Gửi lại email xác thực
             </h2>
             {resendStatus && (

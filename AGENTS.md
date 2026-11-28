@@ -71,37 +71,48 @@ src/
 
 ---
 
-## 4. UI/UX Design System Tokens (Stitch)
+## 4. UI/UX Design System
 
-The UI adheres to the **Intelligent Precision Talent Architecture** design system (see [UI/UX design system](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/ui_ux_design_system.md)):
+The canonical design system lives in `src/index.css` and `src/components/ui`; see the [UI/UX design system](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/ui_ux_design_system.md) for its principles and usage. Stitch's **Intelligent Precision Talent Architecture** screens are visual references only. Use them for product context and inspiration, not as pixel-perfect specifications or a source of truth. Prioritize a polished, calm, responsive, and accessible experience while keeping the established blue-and-teal brand direction.
 
 ### 4.1. Typography
-- **Primary Font**: `Inter` (ensure `line-height >= 1.4` for optimal text rendering).
+- **Primary Font**: `Inter` (body copy uses `line-height >= 1.4`; headings may use the tighter shared scale for hierarchy).
 - **Tabular Figures**: Always apply Tailwind class `tabular-nums` for numeric figures (salaries, percentages, applicant counts, AI matching scores) to prevent layout shifts.
 
 ### 4.2. Color Tokens
 - Define shared colors and typography with Tailwind CSS v4 `@theme` variables in `src/index.css`; do not create a legacy `tailwind.config.js`.
-- Use semantic utilities such as `bg-primary`, `text-on-surface`, `border-outline-variant`, `bg-success/10`, and `text-error-foreground` instead of repeating raw hex values or unrelated palette colors in components.
+- Use semantic utilities such as `bg-primary`, `bg-ai-soft`, `text-ink`, `text-muted`, `border-line`, and `bg-success-soft` instead of repeating raw hex values or unrelated palette colors in components.
 - **Primary (Royal Tech Blue)**: `#1D4ED8` — Primary actions, active navigation states, verified badges.
-- **Secondary / AI Core (Deep Teal)**: `#0D9488` — AI parsing highlights, skill fit indicators, radar charts.
-- **Tertiary (Cyan Accent)**: `#06B6D4` — AI action gradients, status progress bars.
-- **Surface**: `#FAF8FF` — Page canvas background.
-- **Surface Container Lowest**: `#FFFFFF` — Cards, modals, dropdown containers.
+- **AI (Deep Teal)**: `#0D9488` — AI parsing highlights, skill fit indicators, radar charts.
+- **Cyan Accent**: `#06B6D4` — AI action accents and progress bars.
+- **Canvas**: `#F6F8FC` — Page background.
+- **Surface**: `#FFFFFF` — Cards, modals, dropdown containers.
+- **Muted Surface**: `#F1F5F9` — Subtle supporting backgrounds.
+- **Ink / Muted Text**: `#172033` / `#64748B`.
+- **Line**: `#E2E8F0` — Borders and dividers.
 - **Status Colors**:
-  - `success`: `#10B981` (High match score $\ge 85\%$, verified state).
-  - `warning`: `#F59E0B` (Pending approvals, action required).
-  - `error`: `#EF4444` / `#BA1A1A` (Form validation errors, rejected status, closed jobs).
+  - `success`: `#059669` (High match score $\ge 85\%$, verified state).
+  - `warning`: `#D97706` (Pending approvals, action required).
+  - `danger`: `#DC2626` (Form validation errors, rejected status, closed jobs).
 
 ### 4.3. Tailwind CSS v4 Utilities
 - Use v4 utility names, including `bg-linear-to-r` / `bg-linear-to-tr` for gradients, `shadow-xs` for the small shadow scale, `backdrop-blur-xs`, and `outline-hidden`.
-- Prefer the explicit radius scale (`rounded-sm`, `rounded-md`, `rounded-lg`, etc.) over the legacy bare `rounded` utility.
+- Use the shared `rounded-control`, `rounded-panel`, and `rounded-hero` radii for controls, panels, and hero surfaces.
 - Use opacity modifiers such as `bg-primary/10`; do not use removed `*-opacity-*` utilities.
 
 ### 4.4. Corner Radii
-- `rounded-lg` (8px): Action buttons, inputs, dropdown menus.
-- `rounded-2xl` (16px): Job listing cards, sticky filter panels, dialog frames.
-- `rounded-3xl` (24px): Hero containers, summary metric dashboards.
+- `rounded-control` (12px): Action buttons and inputs.
+- `rounded-panel` (16px): Cards, sticky filter panels, and dialog frames.
+- `rounded-hero` (24px): Hero containers and summary dashboards.
 - `rounded-full`: AI Match badges (`⚡ 94% Match`), verified chips, avatars.
+
+### 4.4. Shared UI Primitives & Motion
+
+- Import reusable primitives from `@/components/ui`: `Button`, `Input`, `Card`, `Badge`, `Spinner`, and `Skeleton`. Extend these primitives when a real repeated need appears instead of creating one-off visual variants.
+- Use semantic tokens (`primary`, `ai`, `canvas`, `surface`, `ink`, `muted`, `line`, and status colors) instead of repeating raw color values in feature pages.
+- Keep interactions restrained and consistent: short color/shadow transitions, clear hover and focus states, and no movement that distracts from task completion.
+- Respect `prefers-reduced-motion`; asynchronous UI must include a visible loading, empty, and error state where applicable.
+- Every control must have a visible keyboard focus state and an accessible name; associate form labels and validation messages with their inputs.
 
 ---
 

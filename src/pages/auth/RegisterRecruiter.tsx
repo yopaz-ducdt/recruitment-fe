@@ -98,13 +98,13 @@ export const RegisterRecruiter: React.FC = () => {
   return (
     <Card className="w-full">
       <div className="mb-6 text-center">
-        <span className="inline-block text-[11px] font-semibold text-secondary bg-secondary/10 px-2.5 py-0.5 rounded-full mb-2">
+        <span className="inline-block text-[11px] font-semibold text-ai bg-ai/10 px-2.5 py-0.5 rounded-full mb-2">
           Dành cho Doanh nghiệp & Nhà tuyển dụng
         </span>
-        <h1 className="text-2xl font-bold text-on-surface tracking-tight">
+        <h1 className="text-2xl font-bold text-ink tracking-tight">
           Đăng ký tài khoản tuyển dụng
         </h1>
-        <p className="mt-1.5 text-xs text-on-surface-variant">
+        <p className="mt-1.5 text-xs text-muted">
           Đăng tin tuyển dụng và tìm kiếm nhân tài chất lượng cao với trợ lý AI
         </p>
       </div>
@@ -112,7 +112,7 @@ export const RegisterRecruiter: React.FC = () => {
       {successMessage ? (
         <div className="space-y-4">
           <Alert type="success" title="Đăng ký thành công" message={successMessage} />
-          <p className="text-xs text-on-surface-variant text-center">
+          <p className="text-xs text-muted text-center">
             Sau khi xác thực email, bạn có thể đăng nhập và thiết lập hồ sơ công ty.
           </p>
           <div className="text-center pt-2">
@@ -149,7 +149,7 @@ export const RegisterRecruiter: React.FC = () => {
               maxLength={72}
               autoComplete="new-password"
               placeholder="••••••••"
-              helperText={PASSWORD_POLICY_MESSAGE}
+              hint={PASSWORD_POLICY_MESSAGE}
               value={password}
               error={fieldErrors.password}
               onChange={(e) => handlePasswordChange(e.target.value)}
@@ -179,8 +179,8 @@ export const RegisterRecruiter: React.FC = () => {
             </Button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-outline-variant/40 text-center space-y-2">
-            <p className="text-xs text-on-surface-variant">
+          <div className="mt-6 pt-5 border-t border-line/40 text-center space-y-2">
+            <p className="text-xs text-muted">
               Đã có tài khoản?{' '}
               <Link
                 to="/login"
@@ -189,7 +189,7 @@ export const RegisterRecruiter: React.FC = () => {
                 Đăng nhập ngay
               </Link>
             </p>
-            <p className="text-xs text-on-surface-variant">
+            <p className="text-xs text-muted">
               Bạn là Ứng viên tìm việc?{' '}
               <Link
                 to="/register"

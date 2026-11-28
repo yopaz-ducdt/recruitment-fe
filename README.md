@@ -24,19 +24,20 @@ Tài liệu dùng chung cho Frontend, Backend, AI và thiết kế nằm tại [
 
 ---
 
-## 📐 Kiến Trúc Giao Diện & Design System (Stitch)
+## 📐 Kiến Trúc Giao Diện & Design System
 
-Giao diện được thiết kế theo hệ thống **Intelligent Precision Talent Architecture** (xem chi tiết tại [UI/UX design system](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/ui_ux_design_system.md)):
+Design tokens và component dùng chung trong `src/index.css` và `src/components/ui` là nguồn chuẩn để triển khai giao diện. Màn hình Stitch **Intelligent Precision Talent Architecture** chỉ dùng làm tài liệu tham khảo về phong cách và ngữ cảnh sản phẩm, không cần sao chép nguyên mẫu. Xem nguyên tắc và danh mục màn hình tham khảo tại [UI/UX design system](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/ui_ux_design_system.md):
 
 - **Kiểu chữ (Typography)**: Phông nền chuẩn `Inter` (`line-height >= 1.4`). Bắt buộc dùng `tabular-nums` cho số liệu, mức lương, phần trăm và điểm AI Matching.
 - **Bảng màu chủ đạo (Color Palette)**:
   - **Primary (Royal Tech Blue)**: `#1D4ED8` — Nút hành động chính, active menu, verified badge.
   - **Secondary / AI Core (Deep Teal)**: `#0D9488` — Điểm nhấn AI, radar chart, nhãn kỹ năng tương thích.
   - **Tertiary (Cyan Accent)**: `#06B6D4` — Dải màu gradient AI, tiến trình xử lý.
-  - **Surface Canvas**: `#FAF8FF` — Nền trang ứng dụng.
-  - **Surface Container Lowest**: `#FFFFFF` — Nền thẻ card, bảng biểu, modal.
-  - **Status**: Success `#10B981` (điểm tương thích $\ge 85\%$), Warning `#F59E0B`, Error `#EF4444`.
-- **Bo góc (Corner Radii)**: Dùng utility Tailwind v4 có scale tường minh. Với scale mặc định, dùng `rounded-lg` (8px) cho button/input, `rounded-2xl` (16px) cho card, `rounded-3xl` (24px) cho hero/modal và `rounded-full` cho badge/avatar.
+  - **Canvas / Surface**: `#F6F8FC` / `#FFFFFF` — Nền trang và bề mặt nội dung.
+  - **Muted Surface / Ink / Muted Text / Line**: `#F1F5F9` / `#172033` / `#64748B` / `#E2E8F0`.
+  - **Status**: Success `#059669`, Warning `#D97706`, Danger `#DC2626`.
+- **Bo góc (Corner Radii)**: `rounded-control` (12px) cho button/input; `rounded-panel` (16px) cho card; `rounded-hero` (24px) cho hero/dashboard; `rounded-full` cho badge và avatar.
+- **Components dùng chung**: `Button`, `Input`, `Card`, `Badge`, `Spinner`, `Skeleton` từ `src/components/ui`.
 
 ## 📦 Quy Ước Import
 

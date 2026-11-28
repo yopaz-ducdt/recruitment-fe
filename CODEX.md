@@ -24,7 +24,7 @@
 - **Core**: React 19 (`^19.3.x`), TypeScript (`~6.0.x`), Vite 8 (`^8.3.x`).
 - **Styling**: Tailwind CSS v4 (`^4.3.x`) via `@tailwindcss/vite`.
   > **Important**: Do NOT create `tailwind.config.js`. Use CSS theme variables (`@theme`) directly in `src/index.css`.
-  - Use the semantic color utilities defined there (`bg-primary`, `text-on-surface`, `border-outline-variant`, etc.), not repeated arbitrary hex values.
+  - Use the semantic color utilities defined there (`bg-primary`, `text-ink`, `border-line`, etc.), not repeated arbitrary hex values.
   - Use Tailwind v4 utility names such as `bg-linear-to-r`, `shadow-xs`, `backdrop-blur-xs`, and `outline-hidden`; use opacity modifiers such as `bg-primary/10`.
 - **Routing**: `react-router-dom` v7 (`^7.18.x`).
 - **Data Fetching & Server State**: `@tanstack/react-query` v5 (`^5.108.x`).
@@ -69,18 +69,18 @@ src/
 
 ---
 
-## 4. UI/UX Design System Tokens (Stitch)
+## 4. UI/UX Design System
 
-Follow the **Intelligent Precision Talent Architecture** (see [UI/UX design system](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/ui_ux_design_system.md)):
+Use the shared tokens in `src/index.css` and primitives in `src/components/ui` as the implementation source of truth (see the [UI/UX design system](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/ui_ux_design_system.md)). Stitch's **Intelligent Precision Talent Architecture** screens are visual references only, not pixel-perfect specifications.
 
 - **Typography**: Font family `Inter` with `line-height >= 1.4`. Apply `tabular-nums` for all numbers, salaries, percentages, and AI matching scores.
 - **Color Palette**:
   - Primary (Royal Tech Blue): `#1D4ED8` (`blue-700`) — Primary actions, verified badges.
-  - Secondary / AI Core (Deep Teal): `#0D9488` (`teal-600`) — AI parsing highlights, skill fit badges.
-  - Tertiary (Cyan Accent): `#06B6D4` (`cyan-500`) — AI action gradients, status progress.
-  - Surface Background: `#FAF8FF` — Page canvas.
-  - Surface Container Lowest: `#FFFFFF` — Cards, modals.
-  - Status: Success `#10B981` ($\ge 85\%$ match), Warning `#F59E0B`, Error `#EF4444`.
+  - AI (Deep Teal): `#0D9488` — AI parsing highlights and skill-fit badges.
+  - Cyan Accent: `#06B6D4` — AI accents and progress.
+  - Canvas / Surface: `#F6F8FC` / `#FFFFFF`.
+  - Status: Success `#059669`, Warning `#D97706`, Danger `#DC2626`.
+- **Shared primitives**: Reuse `Button`, `Input`, `Card`, `Badge`, `Spinner`, and `Skeleton` from `@/components/ui`.
 
 ---
 

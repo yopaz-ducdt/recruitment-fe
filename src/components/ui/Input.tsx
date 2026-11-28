@@ -1,44 +1,63 @@
-import React, { forwardRef } from 'react';
+import { forwardRef, useId, type InputHTMLAttributes } from 'react'
 
-export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
-  label?: string;
-  error?: string;
-  helperText?: string;
+type InputProps = InputHTMLAttributes<HTMLInputElement> & {
+  label?: string
+  hint?: string
+  error?: string
 }
 
-export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, helperText, id, className = '', required, ...props }, ref) => {
-    const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
+  {
+    id: providedId,
+    label,
+    hint,
+    error,
+    className = '',
+    required,
+    'aria-describedby': ariaDescribedBy,
+    ...props
+  },
+  ref,
+) {
+  const generatedId = useId()
+  const id = providedId ?? generatedId
+  const messageId = `${id}-message`
+  const describedBy =
+    [ariaDescribedBy, hint || error ? messageId : undefined]
+      .filter(Boolean)
+      .join(' ') || undefined
 
-    return (
-      <div className="w-full">
-        {label && (
-          <label
-            htmlFor={inputId}
-            className="block text-xs font-semibold text-on-surface mb-1.5"
-          >
-            {label}
-            {required && <span className="text-error ml-0.5">*</span>}
-          </label>
-        )}
-        <input
-          ref={ref}
-          id={inputId}
-          className={`w-full h-10 px-3 py-2 text-sm text-on-surface bg-surface-container-lowest border rounded-lg transition-colors placeholder:text-outline focus:outline-hidden focus:ring-2 focus:ring-offset-1 disabled:bg-surface-container disabled:cursor-not-allowed ${
-            error
-              ? 'border-error focus:border-error focus:ring-error/20'
-              : 'border-outline-variant focus:border-primary focus:ring-primary/10'
-          } ${className}`}
-          required={required}
-          {...props}
-        />
-        {error && <p className="mt-1 text-xs text-error">{error}</p>}
-        {helperText && !error && (
-          <p className="mt-1 text-xs text-outline">{helperText}</p>
-        )}
-      </div>
-    );
-  }
-);
-
-Input.displayName = 'Input';
+  return (
+    <div className="grid gap-1.5">
+      {label && (
+        <label htmlFor={id} className="text-sm font-medium text-ink">
+          {label}
+          {required && (
+            <span aria-hidden="true" className="ml-1 text-danger">
+              *
+            </span>
+          )}
+        </label>
+      )}
+      <input
+        ref={ref}
+        id={id}
+        required={required}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
+        className={`h-11 w-full rounded-control border bg-surface px-3.5 text-sm text-ink shadow-sm outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-muted/70 focus:border-primary focus:ring-4 focus:ring-primary/10 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted ${
+          error ? 'border-danger focus:border-danger focus:ring-danger/10' : 'border-line'
+        } ${className}`}
+        {...props}
+      />
+      {(hint || error) && (
+        <p
+          id={messageId}
+          className={`text-xs leading-5 ${error ? 'text-danger' : 'text-muted'}`}
+        >
+          {error ?? hint}
+        </p>
+      )}
+    </div>
+  )
+})

@@ -8,10 +8,10 @@ export const RecruiterDashboard: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-on-surface">
+          <h1 className="text-2xl font-bold text-ink">
             Bảng điều khiển Nhà tuyển dụng
           </h1>
-          <p className="text-xs text-on-surface-variant mt-1">
+          <p className="text-xs text-muted mt-1">
             Quản lý chiến dịch tuyển dụng và theo dõi hồ sơ ứng viên
           </p>
         </div>
@@ -23,25 +23,25 @@ export const RecruiterDashboard: React.FC = () => {
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card>
-          <p className="text-xs text-outline font-medium uppercase">Tin đang đăng</p>
+          <p className="text-xs text-muted font-medium uppercase">Tin đang đăng</p>
           <div className="flex items-baseline justify-between mt-2">
-            <span className="text-3xl font-bold text-on-surface tabular-nums">4</span>
+            <span className="text-3xl font-bold text-ink tabular-nums">4</span>
             <Badge variant="primary">Đang mở</Badge>
           </div>
         </Card>
 
         <Card>
-          <p className="text-xs text-outline font-medium uppercase">Hồ sơ ứng tuyển</p>
+          <p className="text-xs text-muted font-medium uppercase">Hồ sơ ứng tuyển</p>
           <div className="flex items-baseline justify-between mt-2">
-            <span className="text-3xl font-bold text-on-surface tabular-nums">28</span>
-            <Badge variant="secondary">⚡ AI Đã chấm</Badge>
+            <span className="text-3xl font-bold text-ink tabular-nums">28</span>
+            <Badge variant="ai">⚡ AI Đã chấm</Badge>
           </div>
         </Card>
 
         <Card>
-          <p className="text-xs text-outline font-medium uppercase">Lịch phỏng vấn</p>
+          <p className="text-xs text-muted font-medium uppercase">Lịch phỏng vấn</p>
           <div className="flex items-baseline justify-between mt-2">
-            <span className="text-3xl font-bold text-on-surface tabular-nums">3</span>
+            <span className="text-3xl font-bold text-ink tabular-nums">3</span>
             <Badge variant="warning">Tuần này</Badge>
           </div>
         </Card>

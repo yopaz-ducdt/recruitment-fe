@@ -9,5 +9,5 @@ Please refer to and follow the comprehensive project rules in `AGENTS.md`.
 - **Framework**: React 19 + TypeScript + Vite 8 + Tailwind CSS v4.
 - **Data & State**: TanStack Query v5 + Axios via `src/services/apiClient.ts`.
 - **Contracts**: Follow Backend DTOs from `../docs/api_specifications.md` exactly without inventing fields.
-- **Design System**: Stitch `Intelligent Precision Talent Architecture` (Font Inter, Royal Tech Blue `#1D4ED8`, AI Teal `#0D9488`).
+- **Design System**: Use the shared tokens and primitives in `src/index.css` and `src/components/ui`; Stitch screens are visual references, not implementation specifications.
 - **Strict Typing**: No `any` types. Ensure `npm run lint` and `npm run build` pass without errors.

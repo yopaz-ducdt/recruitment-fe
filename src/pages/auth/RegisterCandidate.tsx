@@ -101,10 +101,10 @@ export const RegisterCandidate: React.FC = () => {
         <span className="inline-block text-[11px] font-semibold text-primary bg-primary/10 px-2.5 py-0.5 rounded-full mb-2">
           Dành cho Ứng viên
         </span>
-        <h1 className="text-2xl font-bold text-on-surface tracking-tight">
+        <h1 className="text-2xl font-bold text-ink tracking-tight">
           Tạo tài khoản tìm việc
         </h1>
-        <p className="mt-1.5 text-xs text-on-surface-variant">
+        <p className="mt-1.5 text-xs text-muted">
           Khám phá cơ hội nghề nghiệp phù hợp và nhận phân tích CV bằng AI
         </p>
       </div>
@@ -112,7 +112,7 @@ export const RegisterCandidate: React.FC = () => {
       {successMessage ? (
         <div className="space-y-4">
           <Alert type="success" title="Đăng ký thành công" message={successMessage} />
-          <p className="text-xs text-on-surface-variant text-center">
+          <p className="text-xs text-muted text-center">
             Sau khi xác thực email, bạn có thể đăng nhập vào hệ thống.
           </p>
           <div className="text-center pt-2">
@@ -149,7 +149,7 @@ export const RegisterCandidate: React.FC = () => {
               maxLength={72}
               autoComplete="new-password"
               placeholder="••••••••"
-              helperText={PASSWORD_POLICY_MESSAGE}
+              hint={PASSWORD_POLICY_MESSAGE}
               value={password}
               error={fieldErrors.password}
               onChange={(e) => handlePasswordChange(e.target.value)}
@@ -178,8 +178,8 @@ export const RegisterCandidate: React.FC = () => {
             </Button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-outline-variant/40 text-center space-y-2">
-            <p className="text-xs text-on-surface-variant">
+          <div className="mt-6 pt-5 border-t border-line/40 text-center space-y-2">
+            <p className="text-xs text-muted">
               Đã có tài khoản?{' '}
               <Link
                 to="/login"
@@ -188,11 +188,11 @@ export const RegisterCandidate: React.FC = () => {
                 Đăng nhập ngay
               </Link>
             </p>
-            <p className="text-xs text-on-surface-variant">
+            <p className="text-xs text-muted">
               Bạn muốn tuyển dụng?{' '}
               <Link
                 to="/register-recruiter"
-                className="text-secondary font-semibold hover:underline"
+                className="text-ai font-semibold hover:underline"
               >
                 Đăng ký Nhà tuyển dụng
               </Link>

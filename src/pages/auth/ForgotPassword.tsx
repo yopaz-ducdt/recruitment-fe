@@ -58,10 +58,10 @@ export const ForgotPassword: React.FC = () => {
   return (
     <Card className="w-full">
       <div className="mb-6 text-center">
-        <h1 className="text-2xl font-bold text-on-surface tracking-tight">
+        <h1 className="text-2xl font-bold text-ink tracking-tight">
           Quên mật khẩu?
         </h1>
-        <p className="mt-1.5 text-xs text-on-surface-variant">
+        <p className="mt-1.5 text-xs text-muted">
           Nhập email đăng ký để nhận liên kết đặt lại mật khẩu
         </p>
       </div>
@@ -105,7 +105,7 @@ export const ForgotPassword: React.FC = () => {
             </Button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-outline-variant/40 text-center">
+          <div className="mt-6 pt-5 border-t border-line/40 text-center">
             <Link
               to="/login"
               className="text-xs text-primary font-semibold hover:underline"
