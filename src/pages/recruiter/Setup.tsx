@@ -1,102 +1,180 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { Alert } from '@/components/ui/Alert';
-import { Spinner } from '@/components/ui/Spinner';
+import { Card } from '@/components/ui/Card';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { foundationApi, foundationKeys } from '@/services/foundationApi';
-import type { CompanyRequest, RecruiterProfileRequest } from '@/types/foundation';
+import type {
+  ApiErrorResponse,
+} from '@/types/api';
+import type {
+  CreateCompanyRequest,
+  UpdateCompanyRequest,
+  UpdateRecruiterProfileRequest,
+} from '@/types/foundation';
+import { extractApiErrors } from '@/utils/validation';
 import { CompanyForm } from './CompanyForm';
 import { ProfileForm } from './ProfileForm';
 
-const errorMessage = (error: Error | null): string | undefined => error?.message;
+/** `GET /companies/me` and `GET /recruiter/profile` answer 404 when the recruiter belongs to no company. */
+const isNotFound = (error: unknown): boolean =>
+  isAxiosError<ApiErrorResponse>(error) && error.response?.status === 404;
 
 export function RecruiterSetup() {
   const queryClient = useQueryClient();
+  const [companyFieldErrors, setCompanyFieldErrors] = useState<Record<string, string>>({});
+  const [companyError, setCompanyError] = useState<string | null>(null);
+  const [profileFieldErrors, setProfileFieldErrors] = useState<Record<string, string>>({});
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
   const companyQuery = useQuery({
     queryKey: foundationKeys.company(),
     queryFn: foundationApi.getMyCompany,
+    retry: (failureCount, error) => !isNotFound(error) && failureCount < 1,
   });
   const profileQuery = useQuery({
     queryKey: foundationKeys.recruiterProfile(),
     queryFn: foundationApi.getRecruiterProfile,
+    retry: (failureCount, error) => !isNotFound(error) && failureCount < 1,
   });
 
-  const saveCompany = useMutation({
-    mutationFn: (payload: CompanyRequest) =>
-      companyQuery.data
-        ? foundationApi.updateMyCompany(payload)
-        : foundationApi.createCompany(payload),
-    onSuccess: async (company) => {
-      queryClient.setQueryData(foundationKeys.company(), company);
-      await queryClient.invalidateQueries({ queryKey: foundationKeys.adminCompanies('ALL') });
+  const createCompany = useMutation({
+    mutationFn: (payload: CreateCompanyRequest) => foundationApi.createCompany(payload),
+    onSuccess: async () => {
+      setCompanyFieldErrors({});
+      setCompanyError(null);
+      setNotice('Đã gửi đăng ký công ty. Vui lòng chờ quản trị viên duyệt.');
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: foundationKeys.company() }),
+        queryClient.invalidateQueries({ queryKey: foundationKeys.recruiterProfile() }),
+      ]);
+    },
+    onError: (error) => {
+      const extracted = extractApiErrors(error);
+      setCompanyError(extracted.generalError);
+      setCompanyFieldErrors(extracted.fieldErrors);
     },
   });
 
-  const saveProfile = useMutation({
-    mutationFn: (payload: RecruiterProfileRequest) =>
-      profileQuery.data
-        ? foundationApi.updateRecruiterProfile(payload)
-        : foundationApi.createRecruiterProfile(payload),
-    onSuccess: (profile) => {
-      queryClient.setQueryData(foundationKeys.recruiterProfile(), profile);
+  const updateCompany = useMutation({
+    mutationFn: (payload: UpdateCompanyRequest) => foundationApi.updateMyCompany(payload),
+    onSuccess: async () => {
+      setCompanyFieldErrors({});
+      setCompanyError(null);
+      setNotice('Đã lưu thông tin công ty.');
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: foundationKeys.company() }),
+        queryClient.invalidateQueries({ queryKey: foundationKeys.recruiterProfile() }),
+      ]);
+    },
+    onError: (error) => {
+      const extracted = extractApiErrors(error);
+      setCompanyError(extracted.generalError);
+      setCompanyFieldErrors(extracted.fieldErrors);
     },
   });
 
+  const updateProfile = useMutation({
+    mutationFn: (payload: UpdateRecruiterProfileRequest) =>
+      foundationApi.updateRecruiterProfile(payload),
+    onSuccess: async () => {
+      setProfileFieldErrors({});
+      setProfileError(null);
+      setNotice('Đã lưu hồ sơ nhà tuyển dụng.');
+      await queryClient.invalidateQueries({ queryKey: foundationKeys.recruiterProfile() });
+    },
+    onError: (error) => {
+      const extracted = extractApiErrors(error);
+      setProfileError(extracted.generalError);
+      setProfileFieldErrors(extracted.fieldErrors);
+    },
+  });
+
+  const company = companyQuery.isSuccess ? companyQuery.data : null;
+  const profile = profileQuery.isSuccess ? profileQuery.data : null;
+  const noCompany =
+    (isNotFound(companyQuery.error) || isNotFound(profileQuery.error)) && !company;
   const isLoading = companyQuery.isPending || profileQuery.isPending;
-  const queryError = companyQuery.error ?? profileQuery.error;
 
   if (isLoading) {
     return (
-      <div className="flex min-h-64 items-center justify-center gap-3 text-sm text-muted">
-        <Spinner />
-        Loading your setup...
+      <div className="space-y-4">
+        <Skeleton className="h-9 w-64" />
+        <Skeleton className="h-72 w-full" />
       </div>
     );
   }
 
-  if (queryError) {
-    return <Alert type="error" message={queryError.message} />;
+  const unexpectedCompanyError = companyQuery.error && !isNotFound(companyQuery.error);
+  if (unexpectedCompanyError) {
+    return <Alert type="error" message={companyQuery.error?.message ?? 'Đã có lỗi xảy ra.'} />;
   }
 
   return (
     <div className="space-y-6">
-      <div>
+      <header>
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-          Recruiter workspace
+          Không gian nhà tuyển dụng
         </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Set up your profile</h1>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Thiết lập hồ sơ</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted">
-          Complete your company and recruiter details to prepare your workspace for hiring.
+          Đăng ký công ty của bạn hoặc tham gia một công ty đã được xác minh.
         </p>
-      </div>
+      </header>
 
-      <Alert
-        type="info"
-        title="Development preview"
-        message="Phase-two requests are served by local API mocks in development. The forms use the documented backend fields."
-      />
+      {notice && <Alert type="success" message={notice} />}
 
-      {saveCompany.data && (
-        <Alert
-          type="success"
-          message={`Company details saved. Current status: ${saveCompany.data.status}.`}
-        />
+      {noCompany && (
+        <Card>
+          <Alert
+            type="info"
+            title="Bạn chưa thuộc công ty nào"
+            message="Hãy đăng ký công ty mới ở biểu mẫu bên dưới, hoặc gửi yêu cầu gia nhập một công ty đã được xác minh."
+          />
+          <div className="mt-4">
+            <Link
+              to="/recruiter/join"
+              className="text-sm font-semibold text-primary hover:underline"
+            >
+              → Tìm công ty đã xác minh để gia nhập
+            </Link>
+          </div>
+        </Card>
       )}
-      {saveProfile.data && <Alert type="success" message="Recruiter profile saved." />}
 
       <div className="grid items-start gap-6 xl:grid-cols-[1.4fr_0.9fr]">
         <CompanyForm
-          key={companyQuery.data?.id ?? 'new-company'}
-          initialValue={companyQuery.data ?? null}
-          isPending={saveCompany.isPending}
-          error={errorMessage(saveCompany.error)}
-          onSubmit={(payload) => saveCompany.mutate(payload)}
+          key={company?.id ?? 'new-company'}
+          company={company}
+          initialFullName={profile?.fullName ?? ''}
+          isPending={createCompany.isPending || updateCompany.isPending}
+          error={companyError ?? undefined}
+          fieldErrors={companyFieldErrors}
+          onSubmitCreate={(payload) => createCompany.mutate(payload)}
+          onSubmitUpdate={(payload) => updateCompany.mutate(payload)}
         />
-        <ProfileForm
-          key={profileQuery.data?.id ?? 'new-profile'}
-          initialValue={profileQuery.data ?? null}
-          isPending={saveProfile.isPending}
-          error={errorMessage(saveProfile.error)}
-          onSubmit={(payload) => saveProfile.mutate(payload)}
-        />
+
+        {profile ? (
+          <ProfileForm
+            key={profile.joinedAt}
+            initialValue={profile}
+            isPending={updateProfile.isPending}
+            error={profileError ?? undefined}
+            fieldErrors={profileFieldErrors}
+            onSubmit={(payload) => updateProfile.mutate(payload)}
+          />
+        ) : (
+          <Card>
+            <h2 className="text-sm font-semibold text-ink">Hồ sơ nhà tuyển dụng</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">
+              Hồ sơ nhà tuyển dụng được tạo tự động khi bạn đăng ký công ty hoặc khi yêu cầu
+              gia nhập công ty được chấp nhận.
+            </p>
+          </Card>
+        )}
       </div>
     </div>
   );

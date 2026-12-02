@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { messageOf, unwrap } from './apiHelpers';
 import type { MessageResponse } from '@/types/api';
 import type {
   ChangePasswordRequest,
@@ -13,58 +14,43 @@ import type {
 } from '@/types/auth';
 
 export const authApi = {
-  login: async (payload: LoginRequest): Promise<TokenResponse> => {
-    const response = await apiClient.post<TokenResponse>('/auth/login', payload);
-    return response.data;
-  },
+  login: async (payload: LoginRequest): Promise<TokenResponse> =>
+    unwrap(await apiClient.post('/auth/login', payload)),
 
-  register: async (payload: RegisterRequest): Promise<MessageResponse> => {
-    const response = await apiClient.post<MessageResponse>('/auth/register', payload);
-    return response.data;
-  },
+  register: async (payload: RegisterRequest): Promise<MessageResponse> => ({
+    message: messageOf(await apiClient.post('/auth/register', payload)),
+  }),
 
-  verifyEmail: async (payload: VerifyEmailRequest): Promise<MessageResponse> => {
-    const response = await apiClient.post<MessageResponse>('/auth/verify-email', payload);
-    return response.data;
-  },
+  verifyEmail: async (payload: VerifyEmailRequest): Promise<MessageResponse> => ({
+    message: messageOf(await apiClient.post('/auth/verify-email', payload)),
+  }),
 
-  resendVerification: async (payload: EmailRequest): Promise<MessageResponse> => {
-    const response = await apiClient.post<MessageResponse>('/auth/resend-verification', payload);
-    return response.data;
-  },
+  resendVerification: async (payload: EmailRequest): Promise<MessageResponse> => ({
+    message: messageOf(await apiClient.post('/auth/resend-verification', payload)),
+  }),
 
-  refresh: async (payload: RefreshTokenRequest): Promise<TokenResponse> => {
-    const response = await apiClient.post<TokenResponse>('/auth/refresh', payload);
-    return response.data;
-  },
+  refresh: async (payload: RefreshTokenRequest): Promise<TokenResponse> =>
+    unwrap(await apiClient.post('/auth/refresh', payload)),
 
-  logout: async (payload: RefreshTokenRequest): Promise<MessageResponse> => {
-    const response = await apiClient.post<MessageResponse>('/auth/logout', payload);
-    return response.data;
-  },
+  logout: async (payload: RefreshTokenRequest): Promise<MessageResponse> => ({
+    message: messageOf(await apiClient.post('/auth/logout', payload)),
+  }),
 
-  forgotPassword: async (payload: EmailRequest): Promise<MessageResponse> => {
-    const response = await apiClient.post<MessageResponse>('/auth/forgot-password', payload);
-    return response.data;
-  },
+  forgotPassword: async (payload: EmailRequest): Promise<MessageResponse> => ({
+    message: messageOf(await apiClient.post('/auth/forgot-password', payload)),
+  }),
 
-  resetPassword: async (payload: ResetPasswordRequest): Promise<MessageResponse> => {
-    const response = await apiClient.post<MessageResponse>('/auth/reset-password', payload);
-    return response.data;
-  },
+  resetPassword: async (payload: ResetPasswordRequest): Promise<MessageResponse> => ({
+    message: messageOf(await apiClient.post('/auth/reset-password', payload)),
+  }),
 
-  getMe: async (): Promise<MeResponse> => {
-    const response = await apiClient.get<MeResponse>('/me');
-    return response.data;
-  },
+  getMe: async (): Promise<MeResponse> => unwrap(await apiClient.get('/me')),
 
-  changePassword: async (payload: ChangePasswordRequest): Promise<MessageResponse> => {
-    const response = await apiClient.post<MessageResponse>('/me/password', payload);
-    return response.data;
-  },
+  changePassword: async (payload: ChangePasswordRequest): Promise<MessageResponse> => ({
+    message: messageOf(await apiClient.post('/me/password', payload)),
+  }),
 
-  logoutAll: async (): Promise<MessageResponse> => {
-    const response = await apiClient.post<MessageResponse>('/me/logout-all');
-    return response.data;
-  },
+  logoutAll: async (): Promise<MessageResponse> => ({
+    message: messageOf(await apiClient.post('/me/logout-all')),
+  }),
 };

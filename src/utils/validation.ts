@@ -13,6 +13,22 @@ export const PASSWORD_POLICY_MESSAGE =
 export const MAX_EMAIL_LENGTH = 320;
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * Backend PhoneValidation.REGEX: optional leading "+", then a digit, then 7-28 more digits, spaces,
+ * dots or hyphens. Blank is allowed (stored as null).
+ */
+export const PHONE_REGEX = /^\s*(\+?[0-9][0-9 .-]{7,28})?\s*$/;
+
+export const validatePhone = (phone: string): string | null => {
+  if (!phone.trim()) {
+    return null;
+  }
+  if (!PHONE_REGEX.test(phone)) {
+    return 'Số điện thoại không hợp lệ.';
+  }
+  return null;
+};
+
 export const validateEmail = (email: string): string | null => {
   const trimmed = email.trim();
   if (!trimmed) {

@@ -14,10 +14,16 @@ import { ForgotPassword } from '@/pages/auth/ForgotPassword';
 import { ResetPassword } from '@/pages/auth/ResetPassword';
 import { VerifyEmail } from '@/pages/auth/VerifyEmail';
 
-// App pages
+// Candidate pages
 import { JobList } from '@/pages/candidate/JobList';
+
+// Recruiter pages
 import { RecruiterDashboard } from '@/pages/recruiter/Dashboard';
 import { RecruiterSetup } from '@/pages/recruiter/Setup';
+import { JoinCompany } from '@/pages/recruiter/JoinCompany';
+import { CompanyJoinRequests } from '@/pages/recruiter/JoinRequests';
+
+// Admin pages
 import { AdminDashboard } from '@/pages/admin/Dashboard';
 import { Categories } from '@/pages/admin/Categories';
 import { Skills } from '@/pages/admin/Skills';
@@ -34,55 +40,28 @@ export const router = createBrowserRouter([
   {
     element: <AuthLayout />,
     children: [
-      {
-        path: '/login',
-        element: <Login />,
-      },
-      {
-        path: '/register',
-        element: <RegisterCandidate />,
-      },
-      {
-        path: '/register-recruiter',
-        element: <RegisterRecruiter />,
-      },
-      {
-        path: '/forgot-password',
-        element: <ForgotPassword />,
-      },
-      {
-        path: '/reset-password',
-        element: <ResetPassword />,
-      },
-      {
-        path: '/verify-email',
-        element: <VerifyEmail />,
-      },
+      { path: '/login', element: <Login /> },
+      { path: '/register', element: <RegisterCandidate /> },
+      { path: '/register-recruiter', element: <RegisterRecruiter /> },
+      { path: '/forgot-password', element: <ForgotPassword /> },
+      { path: '/reset-password', element: <ResetPassword /> },
+      { path: '/verify-email', element: <VerifyEmail /> },
     ],
   },
 
-  // Protected Candidate Workspace (also allows public job viewing)
+  // Candidate Workspace (job list is public, the rest requires a CANDIDATE session)
   {
     element: <CandidateLayout />,
     children: [
-      {
-        path: '/jobs',
-        element: <JobList />,
-      },
+      { path: '/jobs', element: <JobList /> },
       {
         element: <ProtectedRoute />,
         children: [
           {
             element: <RoleRoute allowedRoles={['CANDIDATE']} />,
             children: [
-              {
-                path: '/candidate/resumes',
-                element: <JobList />,
-              },
-              {
-                path: '/candidate/applications',
-                element: <JobList />,
-              },
+              { path: '/candidate/resumes', element: <JobList /> },
+              { path: '/candidate/applications', element: <JobList /> },
             ],
           },
         ],
@@ -90,7 +69,7 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // Protected Recruiter Workspace
+  // Recruiter Workspace
   {
     element: <ProtectedRoute />,
     children: [
@@ -100,22 +79,13 @@ export const router = createBrowserRouter([
           {
             element: <RecruiterLayout />,
             children: [
-              {
-                path: '/recruiter/dashboard',
-                element: <RecruiterDashboard />,
-              },
-              {
-                path: '/recruiter/jobs',
-                element: <RecruiterDashboard />,
-              },
-              {
-                path: '/recruiter/applicants',
-                element: <RecruiterDashboard />,
-              },
-              {
-                path: '/recruiter/profile',
-                element: <RecruiterSetup />,
-              },
+              { path: '/recruiter/dashboard', element: <RecruiterDashboard /> },
+              { path: '/recruiter/jobs', element: <RecruiterDashboard /> },
+              { path: '/recruiter/applicants', element: <RecruiterDashboard /> },
+              { path: '/recruiter/company', element: <RecruiterSetup /> },
+              { path: '/recruiter/join', element: <JoinCompany /> },
+              { path: '/recruiter/join-requests', element: <CompanyJoinRequests /> },
+              { path: '/recruiter/profile', element: <RecruiterSetup /> },
             ],
           },
         ],
@@ -123,7 +93,7 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // Protected Admin Workspace
+  // Admin Workspace
   {
     element: <ProtectedRoute />,
     children: [
@@ -133,26 +103,11 @@ export const router = createBrowserRouter([
           {
             element: <AdminLayout />,
             children: [
-              {
-                path: '/admin/dashboard',
-                element: <AdminDashboard />,
-              },
-              {
-                path: '/admin/companies',
-                element: <CompanyApprovals />,
-              },
-              {
-                path: '/admin/categories',
-                element: <Categories />,
-              },
-              {
-                path: '/admin/skills',
-                element: <Skills />,
-              },
-              {
-                path: '/admin/users',
-                element: <AdminDashboard />,
-              },
+              { path: '/admin/dashboard', element: <AdminDashboard /> },
+              { path: '/admin/companies', element: <CompanyApprovals /> },
+              { path: '/admin/categories', element: <Categories /> },
+              { path: '/admin/skills', element: <Skills /> },
+              { path: '/admin/users', element: <AdminDashboard /> },
             ],
           },
         ],
@@ -161,8 +116,5 @@ export const router = createBrowserRouter([
   },
 
   // Catch-all
-  {
-    path: '*',
-    element: <NotFound />,
-  },
+  { path: '*', element: <NotFound /> },
 ]);

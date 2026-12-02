@@ -4,7 +4,8 @@ import './index.css'
 import App from './App.tsx'
 
 async function startApp() {
-  if (import.meta.env.DEV) {
+  // MSW intercepts every /api request, so it stays off unless explicitly enabled for a standalone UI preview.
+  if (import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCK_API === 'true') {
     const { worker } = await import('./mocks/browser')
     await worker.start()
   }

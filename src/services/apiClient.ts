@@ -1,4 +1,5 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import type { ApiResponse } from '@/types/api';
 import type { TokenResponse } from '@/types/auth';
 
 const TOKEN_KEY = 'recruitment_access_token';
@@ -26,6 +27,11 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    // Let the browser set the multipart boundary; a fixed JSON content type breaks FormData uploads.
+    if (config.data instanceof FormData) {
+      config.headers.delete('Content-Type');
+    }
+
     const token = tokenStorage.getAccessToken();
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -82,11 +88,11 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const response = await axios.post<TokenResponse>('/api/auth/refresh', {
+        const response = await axios.post<ApiResponse<TokenResponse>>('/api/auth/refresh', {
           refreshToken,
         });
 
-        const newTokens = response.data;
+        const newTokens = response.data.data;
         tokenStorage.setTokens(newTokens);
 
         if (originalRequest.headers) {

@@ -113,11 +113,16 @@ export const RegisterCandidate: React.FC = () => {
         <div className="space-y-4">
           <Alert type="success" title="Đăng ký thành công" message={successMessage} />
           <p className="text-xs text-muted text-center">
-            Sau khi xác thực email, bạn có thể đăng nhập vào hệ thống.
+            Nhập mã 6 chữ số trong email để kích hoạt tài khoản trước khi đăng nhập.
           </p>
-          <div className="text-center pt-2">
-            <Link to="/login">
+          <div className="space-y-2 pt-2">
+            <Link to={`/verify-email?email=${encodeURIComponent(email.trim().toLowerCase())}`}>
               <Button variant="primary" className="w-full">
+                Nhập mã xác thực
+              </Button>
+            </Link>
+            <Link to="/login">
+              <Button variant="outline" className="w-full">
                 Đi tới Đăng nhập
               </Button>
             </Link>
