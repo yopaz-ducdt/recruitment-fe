@@ -19,6 +19,14 @@ import type {
   UpdateCompanyRequest,
   UpdateRecruiterProfileRequest,
 } from '@/types/foundation';
+import type {
+  CandidatePreferenceResponse,
+  CandidateProfileResponse,
+  NotificationSettingsResponse,
+  UpdateCandidatePreferenceRequest,
+  UpdateCandidateProfileRequest,
+  UpdateNotificationSettingsRequest,
+} from '@/types/candidate';
 import type { PageResponse } from '@/types/api';
 
 const categories: CategoryTreeNode[] = [
@@ -90,6 +98,22 @@ const companies: AdminCompanyResponse[] = [
 let nextId = 500;
 let myCompany: CompanyResponse | null = null;
 let myRecruiterProfile: RecruiterProfileResponse | null = null;
+let candidateProfile: CandidateProfileResponse | null = null;
+let candidatePreferences: CandidatePreferenceResponse = {
+  desiredTitle: null,
+  preferredLocations: null,
+  employmentTypes: null,
+  salaryMin: null,
+  salaryCurrency: 'VND',
+  remotePreference: 'ANY',
+  updatedAt: null,
+};
+let notificationSettings: NotificationSettingsResponse = {
+  emailEnabled: true,
+  inAppEnabled: true,
+  jobRecommendationsEnabled: true,
+  updatedAt: null,
+};
 const myJoinRequests: JoinRequestResponse[] = [];
 const companyJoinRequests: CompanyJoinRequestResponse[] = [];
 
@@ -258,6 +282,56 @@ export const handlers = [
     if (!skill) return fail('SKILL_NOT_FOUND', 'Không tìm thấy kỹ năng', 404);
     skill.aliases = skill.aliases.filter((alias) => alias.id !== Number(params.aliasId));
     return ok(null, 'Xóa bí danh thành công.');
+  }),
+
+  // Candidate profile
+  http.get('/api/candidate/profile', () =>
+    candidateProfile
+      ? ok(candidateProfile, 'Lấy hồ sơ ứng viên thành công.')
+      : fail('CANDIDATE_PROFILE_NOT_FOUND', 'Bạn chưa tạo hồ sơ ứng viên.', 404),
+  ),
+  http.put('/api/candidate/profile', async ({ request }) => {
+    const payload = (await request.json()) as UpdateCandidateProfileRequest;
+    const now = new Date().toISOString();
+    candidateProfile = {
+      userId: 9001,
+      email: 'candidate.demo@ddamatch.test',
+      fullName: payload.fullName,
+      headline: payload.headline || null,
+      phone: payload.phone || null,
+      address: payload.address || null,
+      createdAt: candidateProfile?.createdAt ?? now,
+      updatedAt: now,
+    };
+    return ok(candidateProfile, 'Lưu hồ sơ ứng viên thành công.');
+  }),
+
+  // Candidate preferences
+  http.get('/api/candidate/preferences', () =>
+    ok(candidatePreferences, 'Lấy nguyện vọng việc làm thành công.'),
+  ),
+  http.put('/api/candidate/preferences', async ({ request }) => {
+    const payload = (await request.json()) as UpdateCandidatePreferenceRequest;
+    candidatePreferences = {
+      desiredTitle: payload.desiredTitle || null,
+      preferredLocations: payload.preferredLocations.length ? payload.preferredLocations : null,
+      employmentTypes: payload.employmentTypes.length ? payload.employmentTypes : null,
+      salaryMin: payload.salaryMin,
+      salaryCurrency: payload.salaryCurrency || 'VND',
+      remotePreference: payload.remotePreference || 'ANY',
+      updatedAt: new Date().toISOString(),
+    };
+    return ok(candidatePreferences, 'Lưu nguyện vọng việc làm thành công.');
+  }),
+
+  // Notification settings
+  http.get('/api/me/notification-settings', () =>
+    ok(notificationSettings, 'Lấy cài đặt thông báo thành công.'),
+  ),
+  http.put('/api/me/notification-settings', async ({ request }) => {
+    const payload = (await request.json()) as UpdateNotificationSettingsRequest;
+    notificationSettings = { ...payload, updatedAt: new Date().toISOString() };
+    return ok(notificationSettings, 'Lưu cài đặt thông báo thành công.');
   }),
 
   // Recruiter company
