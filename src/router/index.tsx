@@ -17,7 +17,11 @@ import { VerifyEmail } from '@/pages/auth/VerifyEmail';
 // App pages
 import { JobList } from '@/pages/candidate/JobList';
 import { RecruiterDashboard } from '@/pages/recruiter/Dashboard';
+import { RecruiterSetup } from '@/pages/recruiter/Setup';
 import { AdminDashboard } from '@/pages/admin/Dashboard';
+import { Categories } from '@/pages/admin/Categories';
+import { Skills } from '@/pages/admin/Skills';
+import { CompanyApprovals } from '@/pages/admin/CompanyApprovals';
 import { NotFound } from '@/pages/NotFound';
 
 export const router = createBrowserRouter([
@@ -108,6 +112,10 @@ export const router = createBrowserRouter([
                 path: '/recruiter/applicants',
                 element: <RecruiterDashboard />,
               },
+              {
+                path: '/recruiter/profile',
+                element: <RecruiterSetup />,
+              },
             ],
           },
         ],
@@ -131,7 +139,15 @@ export const router = createBrowserRouter([
               },
               {
                 path: '/admin/companies',
-                element: <AdminDashboard />,
+                element: <CompanyApprovals />,
+              },
+              {
+                path: '/admin/categories',
+                element: <Categories />,
+              },
+              {
+                path: '/admin/skills',
+                element: <Skills />,
               },
               {
                 path: '/admin/users',

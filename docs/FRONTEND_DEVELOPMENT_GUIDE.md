@@ -72,6 +72,17 @@ Backend đã hoàn thành 100% API cho giai đoạn này. Frontend chuẩn hóa 
 
 ### 📦 BƯỚC 2: Các Giai Đoạn Tiếp Theo (Bám sát Kế Hoạch Google Sheet & Stitch)
 
+#### Frontend Giai đoạn 2 — dữ liệu nền
+
+Frontend hiện có các màn hình danh mục nghề, từ điển kỹ năng, thiết lập hồ sơ nhà tuyển dụng và duyệt doanh nghiệp. Khi chạy `npm run dev`, MSW giả lập API UC-07–UC-11 theo envelope `ApiResponse` của backend và bật hai tài khoản đăng nhập demo bên dưới; các request khác tiếp tục đi qua Vite proxy như cấu hình hiện tại. Mock chỉ được bật trong môi trường development; dữ liệu thay đổi được giữ trong bộ nhớ và sẽ trở về fixture khi tải lại ứng dụng.
+
+| Vai trò | Email | Mật khẩu |
+| :--- | :--- | :--- |
+| Nhà tuyển dụng | `recruiter.demo@ddamatch.test` | `RecruiterDemo2026!` |
+| Quản trị viên | `admin.demo@ddamatch.test` | `AdminDemo2026!` |
+
+Đây là tài khoản giả lập chỉ dùng khi chạy frontend bằng `npm run dev`; phiên đăng nhập và dữ liệu không tồn tại trên backend và sẽ cần đăng nhập lại sau khi tải lại ứng dụng.
+
 | Giai đoạn | Tính năng chính | Màn hình Stitch tham chiếu (Screen ID) |
 | :--- | :--- | :--- |
 | **GĐ 2: Dữ liệu nền** | Đăng ký thông tin công ty, duyệt doanh nghiệp, hồ sơ NTD | `173da20fe4404f5fab128cf82b6c58dc` (Hồ sơ công ty)<br>`9704cd1cf38a41b688f8f6d6f02c818d` (Kiểm duyệt công ty) |

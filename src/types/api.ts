@@ -1,6 +1,8 @@
 export interface ApiResponse<T> {
+  success: boolean;
+  message: string;
   data: T;
-  message?: string;
+  timestamp: string;
 }
 
 export interface ApiErrorResponse {

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { tokenStorage } from '@/services/apiClient';
 import { authApi } from '@/services/authApi';
-import type { LoginRequest, MeResponse, TokenResponse } from '@/types/auth';
+import type { LoginRequest, MeResponse } from '@/types/auth';
 import { AuthContext } from './authContextDef';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -39,14 +39,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  const login = async (credentials: LoginRequest): Promise<TokenResponse> => {
+  const login = async (credentials: LoginRequest): Promise<MeResponse> => {
     setIsLoading(true);
     try {
       const tokens = await authApi.login(credentials);
       tokenStorage.setTokens(tokens);
       const profile = await authApi.getMe();
       setUser(profile);
-      return tokens;
+      return profile;
     } finally {
       setIsLoading(false);
     }

@@ -39,19 +39,18 @@ export const Login: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      const tokens = await login({
+      const profile = await login({
         email: email.trim().toLowerCase(),
         password,
       });
 
-      if (tokens) {
-        const from = (location.state as { from?: { pathname: string } })?.from?.pathname;
-        if (from) {
-          navigate(from, { replace: true });
-        } else {
-          navigate('/jobs', { replace: true });
-        }
-      }
+      const from = (location.state as { from?: { pathname: string } })?.from?.pathname;
+      const roleHome = {
+        ADMIN: '/admin/dashboard',
+        RECRUITER: '/recruiter/profile',
+        CANDIDATE: '/jobs',
+      }[profile.role];
+      navigate(from ?? roleHome, { replace: true });
     } catch (err) {
       const extracted = extractApiErrors(err);
       setGeneralError(extracted.generalError);
