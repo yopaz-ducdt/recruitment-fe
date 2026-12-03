@@ -50,6 +50,9 @@ export const RecruiterLayout: React.FC = () => {
               <NavLink to="/recruiter/join-requests" className={navLinkClass}>
                 Yêu cầu gia nhập
               </NavLink>
+              <NavLink to="/recruiter/notifications" className={navLinkClass}>
+                Thông báo
+              </NavLink>
             </nav>
           </div>
 

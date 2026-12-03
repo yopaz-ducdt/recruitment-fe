@@ -16,6 +16,9 @@ import { VerifyEmail } from '@/pages/auth/VerifyEmail';
 
 // Candidate pages
 import { JobList } from '@/pages/candidate/JobList';
+import { CandidateProfile } from '@/pages/candidate/Profile';
+import { CandidatePreferences } from '@/pages/candidate/Preferences';
+import { NotificationSettings } from '@/pages/candidate/NotificationSettings';
 
 // Recruiter pages
 import { RecruiterDashboard } from '@/pages/recruiter/Dashboard';
@@ -60,6 +63,9 @@ export const router = createBrowserRouter([
           {
             element: <RoleRoute allowedRoles={['CANDIDATE']} />,
             children: [
+              { path: '/candidate/profile', element: <CandidateProfile /> },
+              { path: '/candidate/preferences', element: <CandidatePreferences /> },
+              { path: '/candidate/notifications', element: <NotificationSettings /> },
               { path: '/candidate/resumes', element: <JobList /> },
               { path: '/candidate/applications', element: <JobList /> },
             ],
@@ -86,6 +92,7 @@ export const router = createBrowserRouter([
               { path: '/recruiter/join', element: <JoinCompany /> },
               { path: '/recruiter/join-requests', element: <CompanyJoinRequests /> },
               { path: '/recruiter/profile', element: <RecruiterSetup /> },
+              { path: '/recruiter/notifications', element: <NotificationSettings /> },
             ],
           },
         ],
@@ -108,6 +115,7 @@ export const router = createBrowserRouter([
               { path: '/admin/categories', element: <Categories /> },
               { path: '/admin/skills', element: <Skills /> },
               { path: '/admin/users', element: <AdminDashboard /> },
+              { path: '/admin/notifications', element: <NotificationSettings /> },
             ],
           },
         ],
