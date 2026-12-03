@@ -19,6 +19,7 @@ import { JobList } from '@/pages/candidate/JobList';
 import { CandidateProfile } from '@/pages/candidate/Profile';
 import { CandidatePreferences } from '@/pages/candidate/Preferences';
 import { NotificationSettings } from '@/pages/candidate/NotificationSettings';
+import { Resumes } from '@/pages/candidate/Resumes';
 
 // Recruiter pages
 import { RecruiterDashboard } from '@/pages/recruiter/Dashboard';
@@ -66,7 +67,7 @@ export const router = createBrowserRouter([
               { path: '/candidate/profile', element: <CandidateProfile /> },
               { path: '/candidate/preferences', element: <CandidatePreferences /> },
               { path: '/candidate/notifications', element: <NotificationSettings /> },
-              { path: '/candidate/resumes', element: <JobList /> },
+              { path: '/candidate/resumes', element: <Resumes /> },
               { path: '/candidate/applications', element: <JobList /> },
             ],
           },
