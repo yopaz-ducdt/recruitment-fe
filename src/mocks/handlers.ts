@@ -19,6 +19,18 @@ import type {
   UpdateCompanyRequest,
   UpdateRecruiterProfileRequest,
 } from '@/types/foundation';
+import type {
+  CandidatePreferenceResponse,
+  CandidateProfileResponse,
+  NotificationSettingsResponse,
+  UpdateCandidatePreferenceRequest,
+  UpdateCandidateProfileRequest,
+  UpdateNotificationSettingsRequest,
+} from '@/types/candidate';
+import type {
+  ResumeResponse,
+  ResumeUploadResponse,
+} from '@/types/resume';
 import type { PageResponse } from '@/types/api';
 
 const categories: CategoryTreeNode[] = [
@@ -90,6 +102,23 @@ const companies: AdminCompanyResponse[] = [
 let nextId = 500;
 let myCompany: CompanyResponse | null = null;
 let myRecruiterProfile: RecruiterProfileResponse | null = null;
+let candidateProfile: CandidateProfileResponse | null = null;
+let candidatePreferences: CandidatePreferenceResponse = {
+  desiredTitle: null,
+  preferredLocations: null,
+  employmentTypes: null,
+  salaryMin: null,
+  salaryCurrency: 'VND',
+  remotePreference: 'ANY',
+  updatedAt: null,
+};
+let notificationSettings: NotificationSettingsResponse = {
+  emailEnabled: true,
+  inAppEnabled: true,
+  jobRecommendationsEnabled: true,
+  updatedAt: null,
+};
+const resumes: ResumeResponse[] = [];
 const myJoinRequests: JoinRequestResponse[] = [];
 const companyJoinRequests: CompanyJoinRequestResponse[] = [];
 
@@ -258,6 +287,122 @@ export const handlers = [
     if (!skill) return fail('SKILL_NOT_FOUND', 'Không tìm thấy kỹ năng', 404);
     skill.aliases = skill.aliases.filter((alias) => alias.id !== Number(params.aliasId));
     return ok(null, 'Xóa bí danh thành công.');
+  }),
+
+  // Candidate profile
+  http.get('/api/candidate/profile', () =>
+    candidateProfile
+      ? ok(candidateProfile, 'Lấy hồ sơ ứng viên thành công.')
+      : fail('CANDIDATE_PROFILE_NOT_FOUND', 'Bạn chưa tạo hồ sơ ứng viên.', 404),
+  ),
+  http.put('/api/candidate/profile', async ({ request }) => {
+    const payload = (await request.json()) as UpdateCandidateProfileRequest;
+    const now = new Date().toISOString();
+    candidateProfile = {
+      userId: 9001,
+      email: 'candidate.demo@ddamatch.test',
+      fullName: payload.fullName,
+      headline: payload.headline || null,
+      phone: payload.phone || null,
+      address: payload.address || null,
+      createdAt: candidateProfile?.createdAt ?? now,
+      updatedAt: now,
+    };
+    return ok(candidateProfile, 'Lưu hồ sơ ứng viên thành công.');
+  }),
+
+  // Candidate preferences
+  http.get('/api/candidate/preferences', () =>
+    ok(candidatePreferences, 'Lấy nguyện vọng việc làm thành công.'),
+  ),
+  http.put('/api/candidate/preferences', async ({ request }) => {
+    const payload = (await request.json()) as UpdateCandidatePreferenceRequest;
+    candidatePreferences = {
+      desiredTitle: payload.desiredTitle || null,
+      preferredLocations: payload.preferredLocations.length ? payload.preferredLocations : null,
+      employmentTypes: payload.employmentTypes.length ? payload.employmentTypes : null,
+      salaryMin: payload.salaryMin,
+      salaryCurrency: payload.salaryCurrency || 'VND',
+      remotePreference: payload.remotePreference || 'ANY',
+      updatedAt: new Date().toISOString(),
+    };
+    return ok(candidatePreferences, 'Lưu nguyện vọng việc làm thành công.');
+  }),
+
+  // Notification settings
+  http.get('/api/me/notification-settings', () =>
+    ok(notificationSettings, 'Lấy cài đặt thông báo thành công.'),
+  ),
+  http.put('/api/me/notification-settings', async ({ request }) => {
+    const payload = (await request.json()) as UpdateNotificationSettingsRequest;
+    notificationSettings = { ...payload, updatedAt: new Date().toISOString() };
+    return ok(notificationSettings, 'Lưu cài đặt thông báo thành công.');
+  }),
+
+  // Resumes
+  http.get('/api/candidate/resumes', ({ request }) => {
+    const params = new URL(request.url).searchParams;
+    const pageIndex = Number(params.get('page') ?? 0);
+    const size = Number(params.get('size') ?? 20);
+    const ordered = [...resumes].sort(
+      (a, b) => Number(b.isDefault) - Number(a.isDefault),
+    );
+    return ok(page(ordered, pageIndex, size), 'Lấy danh sách CV thành công.');
+  }),
+  http.post('/api/candidate/resumes', async ({ request }) => {
+    const formData = await request.formData();
+    const file = formData.get('file');
+    if (!(file instanceof File)) {
+      return fail('INVALID_RESUME_FILE', 'Vui lòng chọn file CV để tải lên.', 400);
+    }
+    if (resumes.length >= 10) {
+      return fail(
+        'RESUME_LIMIT_REACHED',
+        'Bạn chỉ được lưu tối đa 10 CV. Hãy xóa bớt CV cũ trước khi tải CV mới.',
+        409,
+      );
+    }
+    const resume: ResumeResponse = {
+      id: nextId++,
+      originalFilename: file.name,
+      contentType: file.type || 'application/pdf',
+      sizeBytes: file.size,
+      isDefault: resumes.length === 0,
+      parseStatus: 'PENDING',
+      createdAt: new Date().toISOString(),
+    };
+    resumes.unshift(resume);
+    const result: ResumeUploadResponse = { resume, duplicateOf: null };
+    return ok(result, 'Tải CV lên thành công.', 201);
+  }),
+  http.get('/api/candidate/resumes/:id/file', ({ params }) => {
+    const resume = resumes.find((item) => item.id === Number(params.id));
+    if (!resume) return fail('RESUME_NOT_FOUND', 'Không tìm thấy CV.', 404);
+    return ok(
+      {
+        url: `https://example.com/mock/${encodeURIComponent(resume.originalFilename)}`,
+        expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+      },
+      'Lấy đường dẫn xem CV thành công.',
+    );
+  }),
+  http.patch('/api/candidate/resumes/:id/default', ({ params }) => {
+    const resume = resumes.find((item) => item.id === Number(params.id));
+    if (!resume) return fail('RESUME_NOT_FOUND', 'Không tìm thấy CV.', 404);
+    resumes.forEach((item) => {
+      item.isDefault = item.id === resume.id;
+    });
+    return ok(resume, 'Đặt CV mặc định thành công.');
+  }),
+  http.delete('/api/candidate/resumes/:id', ({ params }) => {
+    const index = resumes.findIndex((item) => item.id === Number(params.id));
+    if (index < 0) return fail('RESUME_NOT_FOUND', 'Không tìm thấy CV.', 404);
+    const wasDefault = resumes[index].isDefault;
+    resumes.splice(index, 1);
+    if (wasDefault && resumes.length > 0) {
+      resumes[0].isDefault = true;
+    }
+    return ok(null, 'Xóa CV thành công.');
   }),
 
   // Recruiter company

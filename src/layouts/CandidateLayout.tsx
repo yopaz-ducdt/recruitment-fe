@@ -41,6 +41,15 @@ export const CandidateLayout: React.FC = () => {
               <NavLink to="/candidate/applications" className={navLinkClass}>
                 Đơn ứng tuyển
               </NavLink>
+              <NavLink to="/candidate/profile" className={navLinkClass}>
+                Hồ sơ
+              </NavLink>
+              <NavLink to="/candidate/preferences" className={navLinkClass}>
+                Nguyện vọng
+              </NavLink>
+              <NavLink to="/candidate/notifications" className={navLinkClass}>
+                Thông báo
+              </NavLink>
             </nav>
           </div>
 
