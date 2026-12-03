@@ -28,7 +28,8 @@ export interface RegisterRequest {
 }
 
 export interface VerifyEmailRequest {
-  token: string;
+  email: string;
+  code: string;
 }
 
 export interface EmailRequest {

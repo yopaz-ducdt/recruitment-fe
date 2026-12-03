@@ -33,19 +33,19 @@ export const AdminLayout: React.FC = () => {
 
             <nav className="hidden md:flex items-center space-x-2">
               <NavLink to="/admin/dashboard" end className={navLinkClass}>
-                Overview
+                Tổng quan
               </NavLink>
               <NavLink to="/admin/companies" className={navLinkClass}>
-                Companies
+                Công ty
               </NavLink>
               <NavLink to="/admin/categories" className={navLinkClass}>
-                Categories
+                Danh mục
               </NavLink>
               <NavLink to="/admin/skills" className={navLinkClass}>
-                Skills
+                Kỹ năng
               </NavLink>
               <NavLink to="/admin/users" className={navLinkClass}>
-                Users
+                Người dùng
               </NavLink>
             </nav>
           </div>

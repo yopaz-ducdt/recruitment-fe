@@ -33,16 +33,22 @@ export const RecruiterLayout: React.FC = () => {
 
             <nav className="hidden md:flex items-center space-x-2">
               <NavLink to="/recruiter/dashboard" end className={navLinkClass}>
-                Overview
+                Tổng quan
               </NavLink>
               <NavLink to="/recruiter/jobs" className={navLinkClass}>
-                Job postings
+                Tin tuyển dụng
               </NavLink>
               <NavLink to="/recruiter/applicants" className={navLinkClass}>
-                Applicants
+                Ứng viên
               </NavLink>
-              <NavLink to="/recruiter/profile" className={navLinkClass}>
-                Profile setup
+              <NavLink to="/recruiter/company" className={navLinkClass}>
+                Công ty
+              </NavLink>
+              <NavLink to="/recruiter/join" className={navLinkClass}>
+                Gia nhập
+              </NavLink>
+              <NavLink to="/recruiter/join-requests" className={navLinkClass}>
+                Yêu cầu gia nhập
               </NavLink>
             </nav>
           </div>
