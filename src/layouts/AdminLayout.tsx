@@ -47,6 +47,9 @@ export const AdminLayout: React.FC = () => {
               <NavLink to="/admin/users" className={navLinkClass}>
                 Người dùng
               </NavLink>
+              <NavLink to="/admin/notifications" className={navLinkClass}>
+                Thông báo
+              </NavLink>
             </nav>
           </div>
 
