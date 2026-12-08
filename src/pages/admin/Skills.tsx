@@ -151,7 +151,7 @@ export function Skills() {
       {actionError && <Alert type="error" message={actionError} />}
       {notice && <Alert type="success" message={notice} />}
 
-      <div className="grid items-start gap-6 xl:grid-cols-[0.8fr_1.2fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[0.8fr_1.2fr]">
         <SkillForm
           current={selected}
           isPending={saveSkill.isPending}

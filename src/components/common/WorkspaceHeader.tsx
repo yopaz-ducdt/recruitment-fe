@@ -1,0 +1,158 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Button } from '@/components/ui/Button';
+
+export interface WorkspaceNavItem {
+  to: string;
+  label: string;
+  end?: boolean;
+}
+
+interface WorkspaceHeaderProps {
+  homeTo: string;
+  brandLabel: string;
+  navItems: WorkspaceNavItem[];
+  roleLabel: string;
+  roleTone?: 'primary' | 'ai';
+  userEmail?: string;
+  onLogout: () => void;
+}
+
+const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `shrink-0 rounded-control px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+    isActive
+      ? 'text-primary bg-primary-soft'
+      : 'text-muted hover:text-ink hover:bg-surface-muted/40'
+  }`;
+
+const menuLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `rounded-control px-3 py-2.5 text-sm font-medium transition-colors ${
+    isActive
+      ? 'text-primary bg-primary-soft'
+      : 'text-ink hover:bg-surface-muted'
+  }`;
+
+function MenuIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="size-5">
+      <path d="M3.5 6h13M3.5 10h13M3.5 14h13" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="size-5">
+      <path d="m5.5 5.5 9 9m0-9-9 9" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
+  homeTo,
+  brandLabel,
+  navItems,
+  roleLabel,
+  roleTone = 'primary',
+  userEmail,
+  onLogout,
+}) => {
+  const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
+  const { pathname } = useLocation();
+  const menuOpen = menuOpenPath === pathname;
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpenPath(null);
+    };
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (panelRef.current?.contains(target) || buttonRef.current?.contains(target)) return;
+      setMenuOpenPath(null);
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [menuOpen]);
+
+  const roleClass = roleTone === 'ai' ? 'bg-ai/10 text-ai' : 'bg-primary/10 text-primary';
+
+  return (
+    <header className="sticky top-0 z-20 border-b border-line bg-surface">
+      <div className="relative">
+        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8">
+          <Link to={homeTo} className="flex shrink-0 items-center gap-2.5">
+            <span className="flex size-8 items-center justify-center rounded-control bg-primary text-base font-bold text-white shadow-xs">
+              D
+            </span>
+            <span className="text-lg font-bold whitespace-nowrap text-ink">{brandLabel}</span>
+          </Link>
+
+          <nav aria-label="Điều hướng chính" className="hidden min-w-0 flex-1 items-center gap-1 xl:flex">
+            {navItems.map((item) => (
+              <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass}>
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            {userEmail && (
+              <div className="hidden text-right xl:block">
+                <p className="max-w-64 truncate text-xs font-semibold text-ink">{userEmail}</p>
+                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-sm ${roleClass}`}>
+                  {roleLabel}
+                </span>
+              </div>
+            )}
+            <Button variant="outline" size="sm" className="whitespace-nowrap" onClick={onLogout}>
+              Đăng xuất
+            </Button>
+            <button
+              ref={buttonRef}
+              type="button"
+              aria-label={menuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpenPath(menuOpen ? null : pathname)}
+              className="inline-flex size-9 items-center justify-center rounded-control border border-line text-ink transition-colors hover:bg-surface-muted xl:hidden"
+            >
+              {menuOpen ? <CloseIcon /> : <MenuIcon />}
+            </button>
+          </div>
+        </div>
+
+        {menuOpen && (
+          <div
+            ref={panelRef}
+            className="absolute inset-x-0 top-full z-30 border-b border-line bg-surface shadow-panel xl:hidden"
+          >
+            <nav
+              aria-label="Điều hướng chính"
+              className="mx-auto grid max-w-7xl grid-cols-2 gap-1 px-4 py-3 sm:grid-cols-3 sm:px-6 lg:px-8"
+            >
+              {navItems.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  onClick={() => setMenuOpenPath(null)}
+                  className={menuLinkClass}
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+            </nav>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+};

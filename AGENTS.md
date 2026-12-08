@@ -73,27 +73,29 @@ src/
 
 ## 4. UI/UX Design System
 
-The canonical design system lives in `src/index.css` and `src/components/ui`; see the [UI/UX design system](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/ui_ux_design_system.md) for its principles and usage. Stitch's **Intelligent Precision Talent Architecture** screens are visual references only. Use them for product context and inspiration, not as pixel-perfect specifications or a source of truth. Prioritize a polished, calm, responsive, and accessible experience while keeping the established blue-and-teal brand direction.
+The canonical design system lives in `src/index.css` and `src/components/ui`; see the [UI/UX design system](https://github.com/yopaz-ducdt/recruitment-docs/blob/main/docs/ui_ux_design_system.md) for its principles and usage. The visual language follows **TopCV** (`https://www.topcv.vn`), captured in `docs/research/topcv/brief.md`. Stitch's **Intelligent Precision Talent Architecture** screens are visual references only. Use them for product context and inspiration, not as pixel-perfect specifications or a source of truth. Prioritize a polished, calm, responsive, and accessible experience while keeping the established green brand direction.
 
 ### 4.1. Typography
 - **Primary Font**: `Inter` (body copy uses `line-height >= 1.4`; headings may use the tighter shared scale for hierarchy).
+- **Body baseline**: `14px / 1.57` with a light `0.01em` letter-spacing, matching TopCV.
 - **Tabular Figures**: Always apply Tailwind class `tabular-nums` for numeric figures (salaries, percentages, applicant counts, AI matching scores) to prevent layout shifts.
 
 ### 4.2. Color Tokens
 - Define shared colors and typography with Tailwind CSS v4 `@theme` variables in `src/index.css`; do not create a legacy `tailwind.config.js`.
-- Use semantic utilities such as `bg-primary`, `bg-ai-soft`, `text-ink`, `text-muted`, `border-line`, and `bg-success-soft` instead of repeating raw hex values or unrelated palette colors in components.
-- **Primary (Royal Tech Blue)**: `#1D4ED8` — Primary actions, active navigation states, verified badges.
-- **AI (Deep Teal)**: `#0D9488` — AI parsing highlights, skill fit indicators, radar charts.
-- **Cyan Accent**: `#06B6D4` — AI action accents and progress bars.
-- **Canvas**: `#F6F8FC` — Page background.
-- **Surface**: `#FFFFFF` — Cards, modals, dropdown containers.
-- **Muted Surface**: `#F1F5F9` — Subtle supporting backgrounds.
-- **Ink / Muted Text**: `#172033` / `#64748B`.
-- **Line**: `#E2E8F0` — Borders and dividers.
+- Use semantic utilities such as `bg-primary`, `bg-primary-soft`, `text-ink`, `text-muted`, `border-line`, and `bg-success-soft` instead of repeating raw hex values or unrelated palette colors in components.
+- **Primary (Brand Green)**: `#00B14F` — Primary actions, active navigation, salary text, section titles. Hover `#3BA769`, strong `#009643`.
+- **Brand Gradient**: `#008060 → #2BAB60` — Hero headers only.
+- **Primary Soft**: `#E5F7ED` — Active nav chips and soft green fills.
+- **Accent Green**: `#15BF61` — AI highlights, success states, progress bars.
+- **Canvas**: `#F4F5F5` — Page background.
+- **Surface**: `#FFFFFF` — Cards, modals, dropdown containers, navbar.
+- **Muted Surface**: `#F2F4F5` — Subtle chips and supporting backgrounds.
+- **Ink / Ink Strong / Muted**: `#212F3F` / `#263A4D` / `#7F878F`.
+- **Line**: `#E9EAEC` — Borders and dividers.
 - **Status Colors**:
-  - `success`: `#059669` (High match score $\ge 85\%$, verified state).
-  - `warning`: `#D97706` (Pending approvals, action required).
-  - `danger`: `#DC2626` (Form validation errors, rejected status, closed jobs).
+  - `success`: `#15BF61` (High match score $\ge 85\%$, verified state).
+  - `warning`: `#EB7D10` (Pending approvals, action required).
+  - `danger`: `#E74C3C` (Form validation errors, rejected status, closed jobs).
 
 ### 4.3. Tailwind CSS v4 Utilities
 - Use v4 utility names, including `bg-linear-to-r` / `bg-linear-to-tr` for gradients, `shadow-xs` for the small shadow scale, `backdrop-blur-xs`, and `outline-hidden`.
@@ -101,10 +103,10 @@ The canonical design system lives in `src/index.css` and `src/components/ui`; se
 - Use opacity modifiers such as `bg-primary/10`; do not use removed `*-opacity-*` utilities.
 
 ### 4.4. Corner Radii
-- `rounded-control` (12px): Action buttons and inputs.
-- `rounded-panel` (16px): Cards, sticky filter panels, and dialog frames.
-- `rounded-hero` (24px): Hero containers and summary dashboards.
-- `rounded-full`: AI Match badges (`⚡ 94% Match`), verified chips, avatars.
+- `rounded-control` (4px): Action buttons and inputs.
+- `rounded-panel` (10px): Cards, sticky filter panels, and dialog frames.
+- `rounded-hero` (16px): Hero containers and summary dashboards.
+- `rounded-full`: Search CTAs, AI Match badges (`⚡ 94% Match`), verified chips, avatars.
 
 ### 4.4. Shared UI Primitives & Motion
 

@@ -12,18 +12,18 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-primary text-white shadow-sm hover:bg-primary-strong active:bg-primary-strong',
+    'bg-primary text-white shadow-sm hover:bg-primary-hover active:bg-primary-strong',
   secondary: 'bg-ai text-white shadow-sm hover:bg-ai/90 active:bg-ai/80',
   outline:
-    'border border-line bg-surface text-ink shadow-sm hover:bg-surface-muted',
+    'border border-primary bg-surface text-primary hover:bg-primary-soft',
   ghost: 'text-muted hover:bg-surface-muted hover:text-ink',
   danger: 'bg-danger text-white shadow-sm hover:bg-danger/90 active:bg-danger/80',
 }
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'h-9 gap-2 px-3 text-sm',
-  md: 'h-10 gap-2 px-4 text-sm',
-  lg: 'h-12 gap-2.5 px-5 text-base',
+  sm: 'h-8 gap-2 px-3 text-xs tracking-[0.15px]',
+  md: 'h-10 gap-2 px-4 text-sm tracking-[0.175px]',
+  lg: 'h-11 gap-2.5 px-5 text-base tracking-[0.175px]',
 }
 
 export function Button({

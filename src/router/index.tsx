@@ -16,6 +16,7 @@ import { VerifyEmail } from '@/pages/auth/VerifyEmail';
 
 // Candidate pages
 import { JobList } from '@/pages/candidate/JobList';
+import { JobDetailPage } from '@/pages/candidate/JobDetail';
 import { CandidateProfile } from '@/pages/candidate/Profile';
 import { CandidatePreferences } from '@/pages/candidate/Preferences';
 import { NotificationSettings } from '@/pages/candidate/NotificationSettings';
@@ -58,6 +59,7 @@ export const router = createBrowserRouter([
     element: <CandidateLayout />,
     children: [
       { path: '/jobs', element: <JobList /> },
+      { path: '/jobs/:jobId', element: <JobDetailPage /> },
       {
         element: <ProtectedRoute />,
         children: [

@@ -145,7 +145,7 @@ export function RecruiterSetup() {
         </Card>
       )}
 
-      <div className="grid items-start gap-6 xl:grid-cols-[1.4fr_0.9fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_0.9fr]">
         <CompanyForm
           key={company?.id ?? 'new-company'}
           company={company}
