@@ -198,7 +198,7 @@ export function CandidateProfile() {
       )}
       {savedMessage && <Alert type="success" message={savedMessage} />}
 
-      <div className="grid items-start gap-6 xl:grid-cols-[1.4fr_0.6fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_0.6fr]">
         <ProfileForm
           key={initialValue?.updatedAt ?? 'new-profile'}
           initialValue={initialValue}

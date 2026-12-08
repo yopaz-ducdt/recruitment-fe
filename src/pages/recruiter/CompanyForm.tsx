@@ -208,7 +208,7 @@ export function CompanyForm({
             <p className="text-xs font-semibold uppercase tracking-wide text-ai">
               Thông tin nhà tuyển dụng
             </p>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <Input
                 name="fullName"
                 label="Họ và tên"
