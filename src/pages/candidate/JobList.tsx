@@ -1,89 +1,217 @@
-import React from 'react';
-import { Card } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
+import { jobApi, jobKeys } from '@/services/jobApi';
+import { useJobFilters } from '@/hooks/useJobFilters';
+import { useSavedJobs } from '@/hooks/useSavedJobs';
+import { JobSearchBar } from '@/components/jobs/JobSearchBar';
+import { JobFilterSidebar } from '@/components/jobs/JobFilterSidebar';
+import { JobResultToolbar } from '@/components/jobs/JobResultToolbar';
+import { JobCard } from '@/components/jobs/JobCard';
+import { Pagination } from '@/components/jobs/Pagination';
+import { FilterDrawer } from '@/components/jobs/FilterDrawer';
+import { SearchIcon } from '@/components/jobs/icons';
+import { JobMarketBanner } from '@/components/common/JobMarketBanner';
+import { OpportunityGrowthChart } from '@/components/common/OpportunityGrowthChart';
+import { RecruitmentDemandChart } from '@/components/common/RecruitmentDemandChart';
+import { TopIndustriesPanel } from '@/components/common/TopIndustriesPanel';
 
-export const JobList: React.FC = () => {
+export const JobList = () => {
+  const api = useJobFilters();
+  const { filters } = api;
+  const { toggleSave, isSaved } = useSavedJobs();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const optionsQuery = useQuery({
+    queryKey: jobKeys.filterOptions(),
+    queryFn: jobApi.getFilterOptions,
+    staleTime: 10 * 60 * 1000,
+  });
+
+  const jobsQuery = useQuery({
+    queryKey: jobKeys.list(filters),
+    queryFn: () => jobApi.search(filters),
+    placeholderData: (previous) => previous,
+  });
+
+  const locations = optionsQuery.data?.locations ?? [];
+
+  const handleSearchSubmit = (keyword: string, location: string | null) => {
+    api.setKeyword(keyword);
+    api.setLocation(location);
+  };
+
+  const scrollToResults = () => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 240, behavior: 'smooth' });
+    }
+  };
+
+  const handlePageChange = (page: number) => {
+    api.setPage(page);
+    scrollToResults();
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Hero Banner */}
-      <div className="bg-linear-to-r from-primary to-ai rounded-hero p-6 sm:p-8 text-white shadow-panel">
-        <span className="inline-block text-xs font-semibold bg-surface/20 backdrop-blur-xs px-3 py-1 rounded-full mb-3">
-          ⚡ AI Matching Engine v2.0
-        </span>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-          Tìm việc làm phù hợp với năng lực của bạn
+    <div className="space-y-5">
+      <section
+        aria-label="Tìm việc làm"
+        className="rounded-hero px-5 py-7 text-white shadow-panel sm:px-8 sm:py-9"
+        style={{
+          background:
+            'linear-gradient(180deg, rgb(0 43 51 / 22%) 0%, transparent 100%), linear-gradient(90deg, #008060 21.86%, #2bab60 78.13%)',
+        }}
+      >
+        <h1 className="text-2xl font-bold tracking-tight sm:text-[32px]">
+          Việc làm chất lượng cao, tìm nhanh và chính xác
         </h1>
-        <p className="mt-2 text-sm text-white/80 max-w-2xl">
-          Hệ thống sử dụng mô hình học máy đối sánh CV và tin tuyển dụng để đưa ra gợi ý chính xác nhất.
+        <p className="mt-1.5 max-w-2xl text-sm text-white/85">
+          Hàng nghìn tin tuyển dụng mới từ doanh nghiệp uy tín, được AI đối sánh với hồ sơ của bạn.
         </p>
-      </div>
 
-      {/* Filter Bar Scaffold */}
-      <Card className="flex flex-col sm:flex-row gap-3 items-center justify-between">
-        <div className="w-full sm:flex-1">
-          <input
-            type="text"
-            placeholder="Tìm theo chức danh, từ khóa hoặc công ty..."
-            className="w-full h-10 px-3.5 text-sm rounded-control border border-line focus:outline-hidden focus:border-primary"
+        <div className="mt-5 max-w-4xl">
+          <JobSearchBar
+            key={`${filters.keyword}|${filters.location ?? ''}`}
+            keyword={filters.keyword}
+            location={filters.location}
+            locations={locations}
+            onSubmit={handleSearchSubmit}
           />
         </div>
-        <div className="flex w-full sm:w-auto gap-2">
-          <select className="h-10 px-3 text-sm rounded-control border border-line bg-surface text-muted">
-            <option>Tất cả địa điểm</option>
-            <option>Hà Nội</option>
-            <option>TP. Hồ Chí Minh</option>
-            <option>Đà Nẵng</option>
-            <option>Từ xa (Remote)</option>
-          </select>
-          <Button variant="primary" size="md">
-            Tìm kiếm
-          </Button>
-        </div>
-      </Card>
+      </section>
 
-      {/* Sample Job Card */}
-      <div className="space-y-4">
-        <h2 className="text-sm font-bold text-ink uppercase tracking-wider">
-          Việc làm nổi bật
-        </h2>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
+        <div className="space-y-4">
+          <JobResultToolbar
+            total={jobsQuery.data?.totalElements ?? 0}
+            sort={filters.sort}
+            api={api}
+            categories={optionsQuery.data?.categories ?? []}
+            onOpenFilters={() => setDrawerOpen(true)}
+          />
 
-        <Card className="hover:border-primary/50 transition-colors">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="text-base font-bold text-ink">
-                  Senior Frontend Engineer (React/TypeScript)
-                </span>
-                <Badge variant="ai">⚡ 94% Match</Badge>
-              </div>
-              <p className="text-xs text-muted">
-                Công ty Cổ phần Công nghệ DDASoft • Hà Nội • Full-time
-              </p>
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                <span className="text-xs bg-surface-muted text-primary px-2 py-0.5 rounded-sm font-medium">
-                  React 19
-                </span>
-                <span className="text-xs bg-surface-muted text-primary px-2 py-0.5 rounded-sm font-medium">
-                  TypeScript
-                </span>
-                <span className="text-xs bg-surface-muted text-primary px-2 py-0.5 rounded-sm font-medium">
-                  Tailwind CSS
-                </span>
-              </div>
+          {jobsQuery.isPending && (
+            <div className="space-y-3" aria-busy="true" aria-label="Đang tải việc làm">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="flex gap-3 rounded-[16px] border border-line bg-surface p-3.5"
+                >
+                  <Skeleton className="size-16 shrink-0 rounded-[10px] sm:size-20" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="h-3.5 w-1/2" />
+                    <div className="flex gap-2 pt-1">
+                      <Skeleton className="h-5 w-20 rounded-full" />
+                      <Skeleton className="h-5 w-16 rounded-full" />
+                      <Skeleton className="h-5 w-24 rounded-full" />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
+          )}
 
-            <div className="text-right flex sm:flex-col items-center sm:items-end justify-between gap-2">
-              <span className="text-sm font-bold text-success tabular-nums">
-                25,000,000 - 40,000,000 đ
-              </span>
-              <Button size="sm" variant="primary">
-                Xem chi tiết
+          {jobsQuery.isError && (
+            <div className="rounded-panel border border-line bg-surface px-5 py-8 text-center">
+              <p className="text-sm text-muted">
+                Chưa tải được danh sách việc làm. Vui lòng thử lại sau.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-3"
+                onClick={() => void jobsQuery.refetch()}
+              >
+                Thử lại
               </Button>
             </div>
+          )}
+
+          {jobsQuery.isSuccess && jobsQuery.data.items.length === 0 && (
+            <div className="rounded-panel border border-dashed border-line bg-surface px-5 py-12 text-center">
+              <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-surface-muted text-muted">
+                <SearchIcon className="size-6" />
+              </span>
+              <p className="mt-3 text-base font-semibold text-ink-strong">
+                Không tìm thấy việc làm phù hợp
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                Hãy thử thay đổi từ khóa hoặc bỏ bớt bộ lọc để mở rộng kết quả.
+              </p>
+              {api.activeFilterCount > 0 && (
+                <Button variant="outline" size="sm" className="mt-4" onClick={api.clearAll}>
+                  Xóa tất cả bộ lọc
+                </Button>
+              )}
+            </div>
+          )}
+
+          {jobsQuery.isSuccess && jobsQuery.data.items.length > 0 && (
+            <>
+              <div className="space-y-2.5">
+                {jobsQuery.data.items.map((job) => (
+                  <JobCard
+                    key={job.id}
+                    job={job}
+                    saved={isSaved(job.id)}
+                    onToggleSave={() => toggleSave(job.id)}
+                  />
+                ))}
+              </div>
+
+              <Pagination
+                page={jobsQuery.data.page}
+                totalPages={jobsQuery.data.totalPages}
+                onChange={handlePageChange}
+              />
+
+              <p className="pt-2 text-center text-sm text-muted">
+                Bạn đang tìm kiếm cơ hội mới?{' '}
+                <Link to="/candidate/resumes" className="font-semibold text-primary hover:text-primary-strong">
+                  Tải CV lên
+                </Link>{' '}
+                để AI gợi ý việc làm phù hợp hơn.
+              </p>
+            </>
+          )}
+        </div>
+
+        <aside className="hidden lg:block" aria-label="Bộ lọc việc làm">
+          <div className="sticky top-20">
+            <JobFilterSidebar
+              api={api}
+              options={optionsQuery.data}
+              isLoading={optionsQuery.isPending}
+            />
           </div>
-        </Card>
+        </aside>
       </div>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
+        <section
+          aria-label="Thị trường việc làm"
+          className="overflow-hidden rounded-hero border border-line bg-surface shadow-panel"
+        >
+          <JobMarketBanner />
+          <div className="grid divide-y divide-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+            <OpportunityGrowthChart />
+            <RecruitmentDemandChart />
+          </div>
+        </section>
+
+        <TopIndustriesPanel />
+      </div>
+
+      <FilterDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)}>
+        <JobFilterSidebar
+          api={api}
+          options={optionsQuery.data}
+          isLoading={optionsQuery.isPending}
+        />
+      </FilterDrawer>
     </div>
   );
 };

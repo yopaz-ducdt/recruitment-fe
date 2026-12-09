@@ -179,7 +179,7 @@ export function Categories() {
         Chỉ xóa được danh mục không có danh mục con và chưa được tin tuyển dụng nào sử dụng.
       </p>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[1.2fr_0.8fr]">
         <Card padding="none" className="overflow-hidden">
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <div>

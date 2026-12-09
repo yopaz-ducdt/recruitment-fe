@@ -4,7 +4,7 @@ export function Skeleton({ className = '', ...props }: HTMLAttributes<HTMLDivEle
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse rounded-md bg-slate-200/80 motion-reduce:animate-none ${className}`}
+      className={`animate-pulse rounded-md bg-surface-muted motion-reduce:animate-none ${className}`}
       {...props}
     />
   )

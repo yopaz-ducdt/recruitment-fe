@@ -309,7 +309,7 @@ export function CandidatePreferences() {
         <Alert type="error" message={savePreferences.error.message} />
       )}
 
-      <div className="grid items-start gap-6 xl:grid-cols-[1.4fr_0.6fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_0.6fr]">
         <PreferenceForm
           key={preferences.updatedAt ?? 'new-preferences'}
           initialValue={preferences}

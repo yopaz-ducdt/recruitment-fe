@@ -12,7 +12,7 @@ Always read and adhere to `AGENTS.md` in the project root.
 ## Quick Rules Checklist:
 1. **Tech Stack**: React 19 + TypeScript + Vite 8 + Tailwind CSS v4 + React Router v7 + TanStack Query v5 + Axios.
 2. **Design System**: Treat `src/index.css` tokens and `src/components/ui` primitives as the source of truth; Stitch `Intelligent Precision Talent Architecture` screens are visual references.
-   - Colors: Primary `#1D4ED8`, AI `#0D9488`, Tertiary Cyan `#06B6D4`, Canvas `#F6F8FC`, Surface `#FFFFFF`.
+   - Colors: Primary `#00B14F`, Primary Soft `#E5F7ED`, Accent `#15BF61`, Canvas `#F4F5F5`, Surface `#FFFFFF`, Ink `#212F3F`. Visual language follows TopCV (`docs/research/topcv/brief.md`).
    - Typography: Font `Inter` (`line-height >= 1.4`). Apply `tabular-nums` for all numbers, salaries, and match scores.
 3. **API & Contracts**:
    - Strictly adhere to `../docs/api_specifications.md` and `../docs/FRONTEND_DEVELOPMENT_GUIDE.md`.
