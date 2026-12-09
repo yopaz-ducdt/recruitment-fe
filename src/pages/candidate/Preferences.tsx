@@ -1,12 +1,12 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/Alert';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { CandidatePageHeader } from '@/components/candidate/CandidatePageHeader';
+import { CandidateSidebarCard } from '@/components/candidate/CandidateSidebarCard';
 import { candidateApi, candidateKeys } from '@/services/candidateApi';
 import type {
   CandidatePreferenceResponse,
@@ -14,25 +14,50 @@ import type {
   RemotePreference,
   UpdateCandidatePreferenceRequest,
 } from '@/types/candidate';
+import { EMPLOYMENT_TYPE_LABELS, SALARY_RANGES } from '@/utils/jobFormat';
 
-const EMPLOYMENT_TYPES: { value: EmploymentType; label: string }[] = [
-  { value: 'FULL_TIME', label: 'Toàn thời gian' },
-  { value: 'PART_TIME', label: 'Bán thời gian' },
-  { value: 'CONTRACT', label: 'Hợp đồng' },
-  { value: 'INTERNSHIP', label: 'Thực tập' },
-  { value: 'FREELANCE', label: 'Tự do' },
-];
+const EMPLOYMENT_TYPES: { value: EmploymentType; label: string }[] = (
+  ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERNSHIP', 'FREELANCE'] as const
+).map((value) => ({ value, label: EMPLOYMENT_TYPE_LABELS[value] }));
 
 const REMOTE_OPTIONS: { value: RemotePreference; label: string }[] = [
   { value: 'ANY', label: 'Không yêu cầu' },
   { value: 'ONSITE', label: 'Tại văn phòng' },
-  { value: 'HYBRID', label: 'Kết hợp' },
-  { value: 'REMOTE', label: 'Từ xa' },
+  { value: 'HYBRID', label: 'Kết hợp (Hybrid)' },
+  { value: 'REMOTE', label: 'Từ xa (Remote)' },
 ];
 
 /** Backend allows at most 10 locations of up to 100 characters each. */
 const MAX_LOCATIONS = 10;
 const MAX_LOCATION_LENGTH = 100;
+const POPULAR_LOCATIONS = [
+  'Hà Nội',
+  'TP. Hồ Chí Minh',
+  'Đà Nẵng',
+  'Hải Phòng',
+  'Cần Thơ',
+  'Bình Dương',
+];
+
+function SectionCard({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="rounded-panel border border-line bg-surface p-5 shadow-panel sm:p-6">
+      <div className="border-b border-line pb-3">
+        <h2 className="text-base font-bold text-ink-strong">{title}</h2>
+        {description && <p className="mt-1 text-[13px] text-muted">{description}</p>}
+      </div>
+      <div className="pt-4">{children}</div>
+    </section>
+  );
+}
 
 function LocationInput({
   value,
@@ -43,34 +68,40 @@ function LocationInput({
 }) {
   const [draft, setDraft] = useState('');
 
-  const addLocation = () => {
-    const trimmed = draft.trim();
+  const addLocation = (raw?: string) => {
+    const trimmed = (raw ?? draft).trim();
     if (!trimmed || value.includes(trimmed) || value.length >= MAX_LOCATIONS) return;
     onChange([...value, trimmed]);
     setDraft('');
   };
 
+  const suggestions = POPULAR_LOCATIONS.filter((item) => !value.includes(item));
+
   return (
     <fieldset>
-      <legend className="text-sm font-medium text-ink">Nơi làm việc</legend>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {value.map((location) => (
-          <span
-            key={location}
-            className="inline-flex items-center gap-1.5 rounded-full border border-ai bg-ai-soft py-1 pl-3 pr-2 text-xs font-semibold text-ai"
-          >
-            {location}
-            <button
-              type="button"
-              aria-label={`Xoá ${location}`}
-              onClick={() => onChange(value.filter((item) => item !== location))}
-              className="rounded-full px-1 leading-none text-ai/70 hover:bg-ai/10 hover:text-ai"
+      <legend className="text-sm font-medium text-ink">Nơi làm việc mong muốn</legend>
+
+      {value.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {value.map((location) => (
+            <span
+              key={location}
+              className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary-soft py-1 pl-3 pr-2 text-xs font-semibold text-primary"
             >
-              ×
-            </button>
-          </span>
-        ))}
-      </div>
+              {location}
+              <button
+                type="button"
+                aria-label={`Xoá ${location}`}
+                onClick={() => onChange(value.filter((item) => item !== location))}
+                className="rounded-full px-1 leading-none text-primary/70 hover:bg-primary/10 hover:text-primary"
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
       <div className="mt-2 flex items-start gap-2">
         <div className="flex-1">
           <Input
@@ -91,12 +122,28 @@ function LocationInput({
         <Button
           type="button"
           variant="outline"
-          onClick={addLocation}
+          onClick={() => addLocation()}
           disabled={!draft.trim() || value.length >= MAX_LOCATIONS}
         >
           Thêm
         </Button>
       </div>
+
+      {suggestions.length > 0 && value.length < MAX_LOCATIONS && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {suggestions.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => addLocation(item)}
+              className="rounded-full border border-line bg-surface px-2.5 py-1 text-[12px] font-medium text-ink transition-colors hover:border-primary hover:text-primary"
+            >
+              + {item}
+            </button>
+          ))}
+        </div>
+      )}
+
       <p className="mt-1.5 text-xs text-muted">
         Nhấn Enter để thêm từng nơi làm việc. Tối đa {MAX_LOCATIONS} nơi.
       </p>
@@ -146,8 +193,7 @@ function PreferenceForm({
       setLocalError('Mức lương tối thiểu không hợp lệ.');
       return;
     }
-    const locationList = locations;
-    if (locationList.length > MAX_LOCATIONS) {
+    if (locations.length > MAX_LOCATIONS) {
       setLocalError(`Chỉ được chọn tối đa ${MAX_LOCATIONS} nơi làm việc.`);
       return;
     }
@@ -155,7 +201,7 @@ function PreferenceForm({
     setLocalError(null);
     onSubmit({
       desiredTitle: desiredTitle.trim(),
-      preferredLocations: locationList,
+      preferredLocations: locations,
       employmentTypes,
       salaryMin: parsedSalary,
       salaryCurrency: currency,
@@ -164,92 +210,109 @@ function PreferenceForm({
   };
 
   return (
-    <Card>
-      <div className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-wide text-ai">Nguyện vọng</p>
-        <h2 className="mt-1 text-xl font-semibold text-ink">Việc làm mong muốn</h2>
-        <p className="mt-1 text-sm text-muted">
-          Giúp hệ thống gợi ý những công việc phù hợp với bạn.
-        </p>
-      </div>
+    <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+      {error && <Alert type="error" message={error} />}
+      {localError && <Alert type="error" message={localError} />}
 
-      {(error || localError) && (
-        <Alert type="error" message={error ?? localError ?? ''} className="mb-5" />
-      )}
-
-      <form className="space-y-5" onSubmit={handleSubmit} noValidate>
-        <Input
-          label="Vị trí mong muốn"
-          maxLength={180}
-          placeholder="e.g. Frontend Engineer"
-          value={desiredTitle}
-          onChange={(e) => setDesiredTitle(e.target.value)}
-        />
-
-        <LocationInput value={locations} onChange={setLocations} />
-
-        <fieldset>
-          <legend className="text-sm font-medium text-ink">Loại hình công việc</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {EMPLOYMENT_TYPES.map((type) => {
-              const selected = employmentTypes.includes(type.value);
-              return (
-                <button
-                  key={type.value}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => toggleType(type.value)}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    selected
-                      ? 'border-ai bg-ai-soft text-ai'
-                      : 'border-line bg-surface text-muted hover:border-ai/40 hover:text-ink'
-                  }`}
-                >
-                  {type.label}
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-
-        <div className="grid gap-4 sm:grid-cols-2">
+      <SectionCard
+        title="Vị trí & nơi làm việc"
+        description="Giúp hệ thống gợi ý công việc đúng nhu cầu của bạn."
+      >
+        <div className="space-y-4">
           <Input
-            label="Lương tối thiểu"
-            type="number"
-            min={0}
-            step={100000}
-            inputMode="numeric"
-            placeholder="0"
-            value={salaryMin}
-            onChange={(e) => setSalaryMin(e.target.value)}
+            label="Vị trí mong muốn"
+            maxLength={180}
+            placeholder="e.g. Frontend Engineer"
+            value={desiredTitle}
+            onChange={(e) => setDesiredTitle(e.target.value)}
           />
+          <LocationInput value={locations} onChange={setLocations} />
+        </div>
+      </SectionCard>
+
+      <SectionCard title="Loại hình công việc" description="Chọn một hoặc nhiều hình thức phù hợp.">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Loại hình công việc">
+          {EMPLOYMENT_TYPES.map((type) => {
+            const selected = employmentTypes.includes(type.value);
+            return (
+              <button
+                key={type.value}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => toggleType(type.value)}
+                className={`rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${
+                  selected
+                    ? 'border-primary bg-primary-soft text-primary'
+                    : 'border-line bg-surface text-muted hover:border-primary/40 hover:text-ink'
+                }`}
+              >
+                {type.label}
+              </button>
+            );
+          })}
+        </div>
+      </SectionCard>
+
+      <SectionCard title="Lương & hình thức làm việc" description="Mức lương tối thiểu bạn mong muốn.">
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Lương tối thiểu"
+              type="number"
+              min={0}
+              step={100000}
+              inputMode="numeric"
+              placeholder="0"
+              value={salaryMin}
+              onChange={(e) => setSalaryMin(e.target.value)}
+            />
+            <Select
+              label="Đơn vị tiền tệ"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+            >
+              <option value="VND">VND</option>
+              <option value="USD">USD</option>
+            </Select>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {SALARY_RANGES.map((range) => (
+              <button
+                key={range.value}
+                type="button"
+                onClick={() => setSalaryMin(String(range.value))}
+                className={`rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                  salaryMin === String(range.value)
+                    ? 'border-primary bg-primary-soft text-primary'
+                    : 'border-line bg-surface text-muted hover:border-primary/40 hover:text-ink'
+                }`}
+              >
+                {range.label}
+              </button>
+            ))}
+          </div>
+
           <Select
-            label="Đơn vị tiền tệ"
-            value={currency}
-            onChange={(e) => setCurrency(e.target.value)}
+            label="Hình thức làm việc"
+            value={remotePreference}
+            onChange={(e) => setRemotePreference(e.target.value as RemotePreference)}
           >
-            <option value="VND">VND</option>
-            <option value="USD">USD</option>
+            {REMOTE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </Select>
         </div>
+      </SectionCard>
 
-        <Select
-          label="Hình thức làm việc"
-          value={remotePreference}
-          onChange={(e) => setRemotePreference(e.target.value as RemotePreference)}
-        >
-          {REMOTE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
-
-        <Button type="submit" isLoading={isPending}>
+      <div className="flex items-center justify-end">
+        <Button type="submit" isLoading={isPending} className="rounded-full px-6">
           Lưu nguyện vọng
         </Button>
-      </form>
-    </Card>
+      </div>
+    </form>
   );
 }
 
@@ -260,6 +323,12 @@ export function CandidatePreferences() {
   const preferencesQuery = useQuery({
     queryKey: candidateKeys.preferences(),
     queryFn: candidateApi.getPreferences,
+  });
+
+  const profileQuery = useQuery({
+    queryKey: candidateKeys.profile(),
+    queryFn: candidateApi.getProfile,
+    retry: false,
   });
 
   const savePreferences = useMutation({
@@ -274,7 +343,10 @@ export function CandidatePreferences() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-9 w-64" />
-        <Skeleton className="h-64 w-full" />
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-64 w-full" />
+        </div>
       </div>
     );
   }
@@ -287,16 +359,11 @@ export function CandidatePreferences() {
   const isSaved = preferences.updatedAt !== null;
 
   return (
-    <div className="space-y-6">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-          Không gian ứng viên
-        </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Nguyện vọng việc làm</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted">
-          Khai báo vị trí, nơi làm việc và mức lương mong muốn để nhận gợi ý chính xác hơn.
-        </p>
-      </header>
+    <div className="space-y-5">
+      <CandidatePageHeader
+        title="Nguyện vọng việc làm"
+        description="Khai báo vị trí, nơi làm việc và mức lương mong muốn để nhận gợi ý chính xác hơn."
+      />
 
       {!isSaved && (
         <Alert
@@ -309,7 +376,7 @@ export function CandidatePreferences() {
         <Alert type="error" message={savePreferences.error.message} />
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_0.6fr]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <PreferenceForm
           key={preferences.updatedAt ?? 'new-preferences'}
           initialValue={preferences}
@@ -317,42 +384,12 @@ export function CandidatePreferences() {
           onSubmit={(payload) => savePreferences.mutate(payload)}
         />
 
-        <Card>
-          <h2 className="text-sm font-semibold text-ink">Tóm tắt nguyện vọng</h2>
-          <dl className="mt-4 space-y-3 text-sm">
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-muted">Vị trí</dt>
-              <dd className="mt-0.5 text-ink">{preferences.desiredTitle || '—'}</dd>
-            </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-muted">Nơi làm việc</dt>
-              <dd className="mt-1 flex flex-wrap gap-1.5">
-                {preferences.preferredLocations?.length ? (
-                  preferences.preferredLocations.map((location) => (
-                    <Badge key={location}>{location}</Badge>
-                  ))
-                ) : (
-                  <span className="text-muted">—</span>
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-muted">Hình thức</dt>
-              <dd className="mt-0.5 text-ink">
-                {REMOTE_OPTIONS.find((option) => option.value === preferences.remotePreference)?.label ??
-                  preferences.remotePreference}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-muted">Lương tối thiểu</dt>
-              <dd className="mt-0.5 text-ink tabular-nums">
-                {preferences.salaryMin === null
-                  ? '—'
-                  : `${preferences.salaryMin.toLocaleString('vi-VN')} ${preferences.salaryCurrency}`}
-              </dd>
-            </div>
-          </dl>
-        </Card>
+        <aside className="lg:sticky lg:top-20">
+          <CandidateSidebarCard
+            profile={profileQuery.data ?? null}
+            preferences={preferences}
+          />
+        </aside>
       </div>
     </div>
   );
