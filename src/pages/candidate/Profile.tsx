@@ -1,11 +1,12 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { CandidatePageHeader } from '@/components/candidate/CandidatePageHeader';
+import { CandidateSidebarCard } from '@/components/candidate/CandidateSidebarCard';
 import { candidateApi, candidateKeys } from '@/services/candidateApi';
 import type { ApiErrorResponse } from '@/types/api';
 import type {
@@ -18,6 +19,26 @@ const isProfileMissing = (error: unknown): boolean =>
   isAxiosError<ApiErrorResponse>(error) &&
   error.response?.status === 404 &&
   error.response.data?.code === 'CANDIDATE_PROFILE_NOT_FOUND';
+
+function SectionCard({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="rounded-panel border border-line bg-surface p-5 shadow-panel sm:p-6">
+      <div className="border-b border-line pb-3">
+        <h2 className="text-base font-bold text-ink-strong">{title}</h2>
+        {description && <p className="mt-1 text-[13px] text-muted">{description}</p>}
+      </div>
+      <div className="pt-4">{children}</div>
+    </section>
+  );
+}
 
 function ProfileForm({
   initialValue,
@@ -70,40 +91,41 @@ function ProfileForm({
   const errors = { ...fieldErrors, ...localErrors };
 
   return (
-    <Card>
-      <div className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-wide text-primary">Hồ sơ</p>
-        <h2 className="mt-1 text-xl font-semibold text-ink">
-          {initialValue ? 'Thông tin cá nhân' : 'Tạo hồ sơ ứng viên'}
-        </h2>
-        <p className="mt-1 text-sm text-muted">
-          Thông tin này hiển thị với nhà tuyển dụng khi bạn ứng tuyển.
-        </p>
-      </div>
+    <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+      {error && <Alert type="error" message={error} />}
 
-      {error && <Alert type="error" message={error} className="mb-5" />}
+      <SectionCard
+        title="Thông tin cá nhân"
+        description="Thông tin này hiển thị với nhà tuyển dụng khi bạn ứng tuyển."
+      >
+        <div className="space-y-4">
+          <Input
+            label="Họ và tên"
+            name="fullName"
+            required
+            autoComplete="name"
+            maxLength={150}
+            value={fullName}
+            error={errors.fullName}
+            onChange={(e) => setFullName(e.target.value)}
+          />
+          <Input
+            label="Tiêu đề hồ sơ"
+            name="headline"
+            maxLength={200}
+            placeholder="e.g. Frontend Engineer với 3 năm kinh nghiệm React"
+            hint="Tối đa 200 ký tự, giúp nhà tuyển dụng hiểu nhanh về bạn"
+            value={headline}
+            error={errors.headline}
+            onChange={(e) => setHeadline(e.target.value)}
+          />
+        </div>
+      </SectionCard>
 
-      <form className="space-y-5" onSubmit={handleSubmit} noValidate>
-        <Input
-          label="Họ và tên"
-          name="fullName"
-          required
-          autoComplete="name"
-          maxLength={150}
-          value={fullName}
-          error={errors.fullName}
-          onChange={(e) => setFullName(e.target.value)}
-        />
-        <Input
-          label="Tiêu đề hồ sơ"
-          name="headline"
-          maxLength={200}
-          placeholder="e.g. Frontend Engineer với 3 năm kinh nghiệm React"
-          hint="Tối đa 200 ký tự"
-          value={headline}
-          error={errors.headline}
-          onChange={(e) => setHeadline(e.target.value)}
-        />
+      <SectionCard
+        title="Thông tin liên hệ"
+        description="Dùng để nhà tuyển dụng liên hệ khi bạn ứng tuyển thành công."
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
             label="Số điện thoại"
@@ -125,11 +147,14 @@ function ProfileForm({
             onChange={(e) => setAddress(e.target.value)}
           />
         </div>
-        <Button type="submit" isLoading={isPending}>
+      </SectionCard>
+
+      <div className="flex items-center justify-end gap-3">
+        <Button type="submit" isLoading={isPending} className="rounded-full px-6">
           {initialValue ? 'Lưu hồ sơ' : 'Tạo hồ sơ'}
         </Button>
-      </form>
-    </Card>
+      </div>
+    </form>
   );
 }
 
@@ -143,6 +168,11 @@ export function CandidateProfile() {
     queryKey: candidateKeys.profile(),
     queryFn: candidateApi.getProfile,
     retry: (failureCount, error) => !isProfileMissing(error) && failureCount < 1,
+  });
+
+  const preferencesQuery = useQuery({
+    queryKey: candidateKeys.preferences(),
+    queryFn: candidateApi.getPreferences,
   });
 
   const hasProfile = profileQuery.isSuccess;
@@ -167,7 +197,10 @@ export function CandidateProfile() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-9 w-64" />
-        <Skeleton className="h-48 w-full" />
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-64 w-full" />
+        </div>
       </div>
     );
   }
@@ -179,16 +212,11 @@ export function CandidateProfile() {
   const initialValue = hasProfile ? profileQuery.data : null;
 
   return (
-    <div className="space-y-6">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-          Không gian ứng viên
-        </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Hồ sơ ứng viên</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted">
-          Cập nhật thông tin cá nhân dùng cho hoạt động ứng tuyển của bạn.
-        </p>
-      </header>
+    <div className="space-y-5">
+      <CandidatePageHeader
+        title="Hồ sơ ứng viên"
+        description="Cập nhật thông tin cá nhân dùng cho hoạt động ứng tuyển của bạn."
+      />
 
       {profileMissing && (
         <Alert
@@ -198,7 +226,7 @@ export function CandidateProfile() {
       )}
       {savedMessage && <Alert type="success" message={savedMessage} />}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_0.6fr]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <ProfileForm
           key={initialValue?.updatedAt ?? 'new-profile'}
           initialValue={initialValue}
@@ -208,31 +236,12 @@ export function CandidateProfile() {
           onSubmit={(payload) => saveProfile.mutate(payload)}
         />
 
-        <Card>
-          <h2 className="text-sm font-semibold text-ink">Tài khoản</h2>
-          <dl className="mt-4 space-y-3 text-sm">
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-muted">Email</dt>
-              <dd className="mt-0.5 break-all text-ink">
-                {initialValue?.email ?? '—'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-muted">Trạng thái hồ sơ</dt>
-              <dd className="mt-0.5 text-ink">
-                {initialValue ? 'Đã tạo' : 'Chưa tạo'}
-              </dd>
-            </div>
-            {initialValue?.updatedAt && (
-              <div>
-                <dt className="text-xs uppercase tracking-wide text-muted">Cập nhật</dt>
-                <dd className="mt-0.5 text-ink">
-                  {new Date(initialValue.updatedAt).toLocaleString('vi-VN')}
-                </dd>
-              </div>
-            )}
-          </dl>
-        </Card>
+        <aside className="lg:sticky lg:top-20">
+          <CandidateSidebarCard
+            profile={initialValue}
+            preferences={preferencesQuery.data ?? null}
+          />
+        </aside>
       </div>
     </div>
   );
