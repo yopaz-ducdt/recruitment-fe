@@ -305,6 +305,7 @@ export const handlers = [
       headline: payload.headline || null,
       phone: payload.phone || null,
       address: payload.address || null,
+      discoverable: payload.discoverable ?? false,
       createdAt: candidateProfile?.createdAt ?? now,
       updatedAt: now,
     };

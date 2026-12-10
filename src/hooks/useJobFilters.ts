@@ -4,19 +4,20 @@ import type {
   EmploymentType,
   ExperienceLevel,
   JobSearchFilters,
-  JobSort,
-  WorkMode,
+  SelectedSkill,
+  WorkplaceType,
 } from '@/types/job';
 
 const PAGE_SIZE = 10;
+const MAX_SKILL_FILTERS = 10;
 
 const EXPERIENCE_VALUES: ExperienceLevel[] = [
-  'INTERN',
-  'FRESHER',
+  'NO_EXPERIENCE',
   'JUNIOR',
   'MIDDLE',
   'SENIOR',
   'LEAD',
+  'MANAGER',
 ];
 const EMPLOYMENT_VALUES: EmploymentType[] = [
   'FULL_TIME',
@@ -25,13 +26,11 @@ const EMPLOYMENT_VALUES: EmploymentType[] = [
   'INTERNSHIP',
   'FREELANCE',
 ];
-const WORK_MODE_VALUES: WorkMode[] = ['ONSITE', 'HYBRID', 'REMOTE'];
-const SORT_VALUES: JobSort[] = ['RELEVANT', 'RECENT', 'SALARY_DESC'];
+const WORKPLACE_VALUES: WorkplaceType[] = ['ONSITE', 'HYBRID', 'REMOTE'];
 
-const parseEnumList = <T extends string>(raw: string | null, allowed: T[]): T[] => {
-  if (!raw) return [];
-  const values = raw.split(',');
-  return allowed.filter((value) => values.includes(value));
+const parseEnum = <T extends string>(raw: string | null, allowed: readonly T[]): T | null => {
+  if (!raw) return null;
+  return allowed.find((value) => value === raw) ?? null;
 };
 
 const parseNumber = (raw: string | null): number | null => {
@@ -40,16 +39,35 @@ const parseNumber = (raw: string | null): number | null => {
   return Number.isFinite(parsed) ? parsed : null;
 };
 
+const parseSkills = (raw: string | null): SelectedSkill[] => {
+  if (!raw) return [];
+  return raw
+    .split('|')
+    .map((part) => {
+      const separator = part.indexOf('~');
+      if (separator <= 0) return null;
+      const skillId = Number(part.slice(0, separator));
+      const name = part.slice(separator + 1).trim();
+      return Number.isFinite(skillId) && name ? { skillId, name } : null;
+    })
+    .filter((skill): skill is SelectedSkill => skill !== null)
+    .slice(0, MAX_SKILL_FILTERS);
+};
+
+const serializeSkills = (skills: SelectedSkill[]): string =>
+  skills.map((skill) => `${skill.skillId}~${skill.name}`).join('|');
+
 export interface JobFiltersApi {
   filters: JobSearchFilters;
   setKeyword: (keyword: string) => void;
-  toggleCategory: (id: number) => void;
+  setCategory: (id: number | null) => void;
   setLocation: (location: string | null) => void;
   setSalaryMin: (value: number | null) => void;
-  toggleExperience: (value: ExperienceLevel) => void;
-  toggleEmployment: (value: EmploymentType) => void;
-  toggleWorkMode: (value: WorkMode) => void;
-  setSort: (sort: JobSort) => void;
+  setExperience: (value: ExperienceLevel | null) => void;
+  setEmployment: (value: EmploymentType | null) => void;
+  setWorkplaceType: (value: WorkplaceType | null) => void;
+  addSkill: (skill: SelectedSkill) => void;
+  removeSkill: (skillId: number) => void;
   setPage: (page: number) => void;
   clearAll: () => void;
   activeFilterCount: number;
@@ -58,21 +76,22 @@ export interface JobFiltersApi {
 export function useJobFilters(): JobFiltersApi {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const filters = useMemo<JobSearchFilters>(() => {
-    const rawSort = searchParams.get('sort') as JobSort | null;
-    return {
+  const filters = useMemo<JobSearchFilters>(
+    () => ({
       keyword: searchParams.get('q') ?? '',
-      categoryId: parseNumber(searchParams.get('category')),
+      skills: parseSkills(searchParams.get('skill')),
       location: searchParams.get('location'),
+      employmentType: parseEnum(searchParams.get('type'), EMPLOYMENT_VALUES),
+      workplaceType: parseEnum(searchParams.get('mode'), WORKPLACE_VALUES),
+      experienceLevel: parseEnum(searchParams.get('exp'), EXPERIENCE_VALUES),
       salaryMin: parseNumber(searchParams.get('salaryMin')),
-      experienceLevels: parseEnumList(searchParams.get('exp'), EXPERIENCE_VALUES),
-      employmentTypes: parseEnumList(searchParams.get('type'), EMPLOYMENT_VALUES),
-      workModes: parseEnumList(searchParams.get('mode'), WORK_MODE_VALUES),
-      sort: rawSort && SORT_VALUES.includes(rawSort) ? rawSort : 'RELEVANT',
+      salaryCurrency: 'VND',
+      categoryId: parseNumber(searchParams.get('category')),
       page: Math.max(parseNumber(searchParams.get('page')) ?? 0, 0),
       size: PAGE_SIZE,
-    };
-  }, [searchParams]);
+    }),
+    [searchParams],
+  );
 
   const mutate = useCallback(
     (changes: Record<string, string | null>, options?: { keepPage?: boolean }) => {
@@ -97,40 +116,35 @@ export function useJobFilters(): JobFiltersApi {
     [setSearchParams],
   );
 
-  const toggleInList = useCallback(
-    (key: string, current: string[], value: string) => {
-      const next = current.includes(value)
-        ? current.filter((item) => item !== value)
-        : [...current, value];
-      mutate({ [key]: next.length ? next.join(',') : null });
-    },
-    [mutate],
-  );
-
   const activeFilterCount =
     (filters.categoryId !== null ? 1 : 0) +
     (filters.location ? 1 : 0) +
     (filters.salaryMin !== null ? 1 : 0) +
-    filters.experienceLevels.length +
-    filters.employmentTypes.length +
-    filters.workModes.length;
+    (filters.experienceLevel ? 1 : 0) +
+    (filters.employmentType ? 1 : 0) +
+    (filters.workplaceType ? 1 : 0) +
+    filters.skills.length;
 
   return {
     filters,
     activeFilterCount,
     setKeyword: (keyword) => mutate({ q: keyword.trim() || null }),
-    toggleCategory: (id) =>
-      mutate({ category: filters.categoryId === id ? null : String(id) }),
+    setCategory: (id) => mutate({ category: id === null ? null : String(id) }),
     setLocation: (location) => mutate({ location }),
     setSalaryMin: (value) => mutate({ salaryMin: value === null ? null : String(value) }),
-    toggleExperience: (value) =>
-      toggleInList('exp', filters.experienceLevels, value),
-    toggleEmployment: (value) =>
-      toggleInList('type', filters.employmentTypes, value),
-    toggleWorkMode: (value) => toggleInList('mode', filters.workModes, value),
-    setSort: (sort) => mutate({ sort: sort === 'RELEVANT' ? null : sort }),
-    setPage: (page) =>
-      mutate({ page: page > 0 ? String(page) : null }, { keepPage: true }),
+    setExperience: (value) => mutate({ exp: value }),
+    setEmployment: (value) => mutate({ type: value }),
+    setWorkplaceType: (value) => mutate({ mode: value }),
+    addSkill: (skill) => {
+      if (filters.skills.length >= MAX_SKILL_FILTERS) return;
+      if (filters.skills.some((item) => item.skillId === skill.skillId)) return;
+      mutate({ skill: serializeSkills([...filters.skills, skill]) });
+    },
+    removeSkill: (skillId) => {
+      const next = filters.skills.filter((item) => item.skillId !== skillId);
+      mutate({ skill: next.length ? serializeSkills(next) : null });
+    },
+    setPage: (page) => mutate({ page: page > 0 ? String(page) : null }, { keepPage: true }),
     clearAll: () => setSearchParams(new URLSearchParams(), { replace: true }),
   };
 }

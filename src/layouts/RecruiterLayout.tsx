@@ -8,9 +8,9 @@ const NAV_ITEMS: WorkspaceNavItem[] = [
   { to: '/recruiter/jobs', label: 'Tin tuyển dụng' },
   { to: '/recruiter/applicants', label: 'Ứng viên' },
   { to: '/recruiter/company', label: 'Công ty' },
-  { to: '/recruiter/join', label: 'Gia nhập' },
+  { to: '/recruiter/profile', label: 'Hồ sơ' },
   { to: '/recruiter/join-requests', label: 'Yêu cầu gia nhập' },
-  { to: '/recruiter/notifications', label: 'Thông báo' },
+  { to: '/recruiter/account', label: 'Tài khoản' },
 ];
 
 export const RecruiterLayout: React.FC = () => {

@@ -47,7 +47,7 @@ export const Login: React.FC = () => {
       const from = (location.state as { from?: { pathname: string } })?.from?.pathname;
       const roleHome = {
         ADMIN: '/admin/dashboard',
-        RECRUITER: '/recruiter/profile',
+        RECRUITER: '/recruiter/dashboard',
         CANDIDATE: '/jobs',
       }[profile.role];
       navigate(from ?? roleHome, { replace: true });

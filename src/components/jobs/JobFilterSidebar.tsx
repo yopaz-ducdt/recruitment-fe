@@ -1,26 +1,32 @@
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
-import { CheckboxOption, FilterGroup, RadioOption } from './FilterGroup';
-import { SALARY_RANGES, EMPLOYMENT_TYPE_LABELS, EXPERIENCE_LEVEL_LABELS, WORK_MODE_LABELS } from '@/utils/jobFormat';
+import { SkillPicker } from '@/components/common/SkillPicker';
+import { FilterGroup, RadioOption } from './FilterGroup';
+import {
+  EMPLOYMENT_TYPE_LABELS,
+  EXPERIENCE_LEVEL_LABELS,
+  SALARY_RANGES,
+  WORKPLACE_TYPE_LABELS,
+} from '@/utils/jobFormat';
 import type { JobFiltersApi } from '@/hooks/useJobFilters';
-import type { JobFilterOptions } from '@/types/job';
+import type { CategoryTreeNode } from '@/types/foundation';
 
 interface JobFilterSidebarProps {
   api: JobFiltersApi;
-  options: JobFilterOptions | undefined;
+  categories: CategoryTreeNode[];
   isLoading: boolean;
 }
 
 const EMPLOYMENT_ORDER = ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERNSHIP', 'FREELANCE'] as const;
-const EXPERIENCE_ORDER = ['INTERN', 'FRESHER', 'JUNIOR', 'MIDDLE', 'SENIOR', 'LEAD'] as const;
-const WORK_MODE_ORDER = ['ONSITE', 'HYBRID', 'REMOTE'] as const;
+const EXPERIENCE_ORDER = ['NO_EXPERIENCE', 'JUNIOR', 'MIDDLE', 'SENIOR', 'LEAD', 'MANAGER'] as const;
+const WORKPLACE_ORDER = ['ONSITE', 'HYBRID', 'REMOTE'] as const;
 
-export function JobFilterSidebar({ api, options, isLoading }: JobFilterSidebarProps) {
+export function JobFilterSidebar({ api, categories, isLoading }: JobFilterSidebarProps) {
   const { filters } = api;
 
   return (
-    <Card padding="none" className="overflow-hidden">
+    <Card padding="none">
       <div className="flex items-center justify-between border-b border-line px-4 py-3.5">
         <h2 className="text-base font-bold text-ink-strong">Lọc việc làm</h2>
         {api.activeFilterCount > 0 && (
@@ -43,19 +49,55 @@ export function JobFilterSidebar({ api, options, isLoading }: JobFilterSidebarPr
               <Skeleton className="h-4 w-1/2" />
             </div>
           ) : (
-            (options?.categories ?? []).map((category) => (
-              <CheckboxOption
-                key={category.id}
-                label={category.name}
-                count={category.count}
-                checked={filters.categoryId === category.id}
-                onChange={() => api.toggleCategory(category.id)}
+            <>
+              <RadioOption
+                label="Tất cả danh mục"
+                checked={filters.categoryId === null}
+                onChange={() => api.setCategory(null)}
               />
-            ))
+              {categories.map((category) => (
+                <RadioOption
+                  key={category.id}
+                  label={category.name}
+                  checked={filters.categoryId === category.id}
+                  onChange={() =>
+                    api.setCategory(filters.categoryId === category.id ? null : category.id)
+                  }
+                />
+              ))}
+            </>
           )}
         </FilterGroup>
 
+        <FilterGroup title="Kỹ năng">
+          <SkillPicker
+            selected={filters.skills}
+            onChange={(next) => {
+              const added = next.find(
+                (skill) => !filters.skills.some((item) => item.skillId === skill.skillId),
+              );
+              if (added) {
+                api.addSkill(added);
+                return;
+              }
+              const removed = filters.skills.find(
+                (skill) => !next.some((item) => item.skillId === skill.skillId),
+              );
+              if (removed) api.removeSkill(removed.skillId);
+            }}
+            max={10}
+            label="Kỹ năng yêu cầu"
+            hint="Chọn tối đa 10 kỹ năng."
+            placeholder="Tìm kỹ năng..."
+          />
+        </FilterGroup>
+
         <FilterGroup title="Mức lương">
+          <RadioOption
+            label="Tất cả mức lương"
+            checked={filters.salaryMin === null}
+            onChange={() => api.setSalaryMin(null)}
+          />
           {SALARY_RANGES.map((range) => (
             <RadioOption
               key={range.value}
@@ -69,34 +111,55 @@ export function JobFilterSidebar({ api, options, isLoading }: JobFilterSidebarPr
         </FilterGroup>
 
         <FilterGroup title="Kinh nghiệm">
+          <RadioOption
+            label="Tất cả kinh nghiệm"
+            checked={filters.experienceLevel === null}
+            onChange={() => api.setExperience(null)}
+          />
           {EXPERIENCE_ORDER.map((value) => (
-            <CheckboxOption
+            <RadioOption
               key={value}
               label={EXPERIENCE_LEVEL_LABELS[value]}
-              checked={filters.experienceLevels.includes(value)}
-              onChange={() => api.toggleExperience(value)}
+              checked={filters.experienceLevel === value}
+              onChange={() =>
+                api.setExperience(filters.experienceLevel === value ? null : value)
+              }
             />
           ))}
         </FilterGroup>
 
         <FilterGroup title="Hình thức làm việc">
+          <RadioOption
+            label="Tất cả hình thức"
+            checked={filters.employmentType === null}
+            onChange={() => api.setEmployment(null)}
+          />
           {EMPLOYMENT_ORDER.map((value) => (
-            <CheckboxOption
+            <RadioOption
               key={value}
               label={EMPLOYMENT_TYPE_LABELS[value]}
-              checked={filters.employmentTypes.includes(value)}
-              onChange={() => api.toggleEmployment(value)}
+              checked={filters.employmentType === value}
+              onChange={() =>
+                api.setEmployment(filters.employmentType === value ? null : value)
+              }
             />
           ))}
         </FilterGroup>
 
         <FilterGroup title="Chế độ làm việc" defaultOpen={false}>
-          {WORK_MODE_ORDER.map((value) => (
-            <CheckboxOption
+          <RadioOption
+            label="Tất cả chế độ"
+            checked={filters.workplaceType === null}
+            onChange={() => api.setWorkplaceType(null)}
+          />
+          {WORKPLACE_ORDER.map((value) => (
+            <RadioOption
               key={value}
-              label={WORK_MODE_LABELS[value]}
-              checked={filters.workModes.includes(value)}
-              onChange={() => api.toggleWorkMode(value)}
+              label={WORKPLACE_TYPE_LABELS[value]}
+              checked={filters.workplaceType === value}
+              onChange={() =>
+                api.setWorkplaceType(filters.workplaceType === value ? null : value)
+              }
             />
           ))}
         </FilterGroup>

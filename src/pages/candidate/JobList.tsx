@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
 import { jobApi, jobKeys } from '@/services/jobApi';
+import { foundationApi, foundationKeys } from '@/services/foundationApi';
 import { useJobFilters } from '@/hooks/useJobFilters';
 import { useSavedJobs } from '@/hooks/useSavedJobs';
 import { JobSearchBar } from '@/components/jobs/JobSearchBar';
@@ -17,6 +18,7 @@ import { JobMarketBanner } from '@/components/common/JobMarketBanner';
 import { OpportunityGrowthChart } from '@/components/common/OpportunityGrowthChart';
 import { RecruitmentDemandChart } from '@/components/common/RecruitmentDemandChart';
 import { TopIndustriesPanel } from '@/components/common/TopIndustriesPanel';
+import { POPULAR_LOCATIONS } from '@/utils/jobFormat';
 
 export const JobList = () => {
   const api = useJobFilters();
@@ -24,9 +26,9 @@ export const JobList = () => {
   const { toggleSave, isSaved } = useSavedJobs();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const optionsQuery = useQuery({
-    queryKey: jobKeys.filterOptions(),
-    queryFn: jobApi.getFilterOptions,
+  const categoriesQuery = useQuery({
+    queryKey: foundationKeys.categories(),
+    queryFn: foundationApi.getCategories,
     staleTime: 10 * 60 * 1000,
   });
 
@@ -36,7 +38,7 @@ export const JobList = () => {
     placeholderData: (previous) => previous,
   });
 
-  const locations = optionsQuery.data?.locations ?? [];
+  const categories = categoriesQuery.data ?? [];
 
   const handleSearchSubmit = (keyword: string, location: string | null) => {
     api.setKeyword(keyword);
@@ -76,7 +78,7 @@ export const JobList = () => {
             key={`${filters.keyword}|${filters.location ?? ''}`}
             keyword={filters.keyword}
             location={filters.location}
-            locations={locations}
+            locations={POPULAR_LOCATIONS}
             onSubmit={handleSearchSubmit}
           />
         </div>
@@ -86,9 +88,8 @@ export const JobList = () => {
         <div className="space-y-4">
           <JobResultToolbar
             total={jobsQuery.data?.totalElements ?? 0}
-            sort={filters.sort}
             api={api}
-            categories={optionsQuery.data?.categories ?? []}
+            categories={categories}
             onOpenFilters={() => setDrawerOpen(true)}
           />
 
@@ -183,8 +184,8 @@ export const JobList = () => {
           <div className="sticky top-20">
             <JobFilterSidebar
               api={api}
-              options={optionsQuery.data}
-              isLoading={optionsQuery.isPending}
+              categories={categories}
+              isLoading={categoriesQuery.isPending}
             />
           </div>
         </aside>
@@ -208,8 +209,8 @@ export const JobList = () => {
       <FilterDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)}>
         <JobFilterSidebar
           api={api}
-          options={optionsQuery.data}
-          isLoading={optionsQuery.isPending}
+          categories={categories}
+          isLoading={categoriesQuery.isPending}
         />
       </FilterDrawer>
     </div>

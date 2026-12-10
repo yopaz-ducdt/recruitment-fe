@@ -1,82 +1,182 @@
 export type EmploymentType = 'FULL_TIME' | 'PART_TIME' | 'CONTRACT' | 'INTERNSHIP' | 'FREELANCE';
 
-export type WorkMode = 'ONSITE' | 'HYBRID' | 'REMOTE';
+export type WorkplaceType = 'ONSITE' | 'HYBRID' | 'REMOTE';
 
-export type ExperienceLevel = 'INTERN' | 'FRESHER' | 'JUNIOR' | 'MIDDLE' | 'SENIOR' | 'LEAD';
+export type ExperienceLevel =
+  | 'NO_EXPERIENCE'
+  | 'JUNIOR'
+  | 'MIDDLE'
+  | 'SENIOR'
+  | 'LEAD'
+  | 'MANAGER';
 
-export type JobSort = 'RELEVANT' | 'RECENT' | 'SALARY_DESC';
+export type JobStatus = 'DRAFT' | 'PUBLISHED' | 'PAUSED' | 'CLOSED' | 'EXPIRED';
 
-export interface JobCompanySummary {
+export type JobStatusAction = 'PUBLISH' | 'PAUSE' | 'CLOSE';
+
+export interface JobCategoryRef {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+export interface PublicJobSkill {
+  skillId: number;
+  name: string;
+  isRequired: boolean;
+}
+
+export interface PublicCompany {
   id: number;
   name: string;
   slug: string;
   logoUrl: string | null;
-  isVerified: boolean;
   industry: string | null;
   sizeRange: string | null;
+  address: string | null;
+  website: string | null;
+  description: string | null;
 }
 
 export interface JobSummary {
   id: number;
+  slug: string;
   title: string;
-  company: JobCompanySummary;
-  categoryId: number;
-  categoryName: string;
-  location: string;
-  workMode: WorkMode;
   employmentType: EmploymentType;
+  workplaceType: WorkplaceType;
   experienceLevel: ExperienceLevel;
+  minExperienceMonths: number;
   salaryMin: number | null;
   salaryMax: number | null;
-  currency: string;
-  skills: string[];
-  openings: number | null;
+  salaryCurrency: string;
+  location: string | null;
   publishedAt: string;
-  applicationDeadline: string | null;
-  isFeatured: boolean;
-  isHot: boolean;
-  /** Populated by the AI matching phase (UC-29/UC-31); absent on plain search results. */
-  matchScore?: number;
+  expiresAt: string | null;
+  category: JobCategoryRef | null;
+  skills: PublicJobSkill[];
+  company: PublicCompany;
 }
 
 export interface JobDetail extends JobSummary {
   description: string;
-  responsibilities: string | null;
-  requirements: string;
-  benefits: string;
+  requirements: string | null;
+  benefits: string | null;
+  openings: number;
 }
 
+/** A skill chosen in a filter, kept with its name so the URL alone can render the active chip. */
+export interface SelectedSkill {
+  skillId: number;
+  name: string;
+}
+
+/** Query of `GET /api/jobs`; every field mirrors `JobSearchRequest` in the backend. */
 export interface JobSearchFilters {
   keyword: string;
-  categoryId: number | null;
+  skills: SelectedSkill[];
   location: string | null;
+  employmentType: EmploymentType | null;
+  workplaceType: WorkplaceType | null;
+  experienceLevel: ExperienceLevel | null;
   salaryMin: number | null;
-  experienceLevels: ExperienceLevel[];
-  employmentTypes: EmploymentType[];
-  workModes: WorkMode[];
-  sort: JobSort;
+  salaryCurrency: string;
+  categoryId: number | null;
   page: number;
   size: number;
 }
 
-export interface JobCategoryOption {
-  id: number;
+// --- Recruiter job management (UC-23 → UC-25) ---
+
+export interface JobSkillResponse {
+  skillId: number;
   name: string;
-  count: number;
+  category: string | null;
+  isRequired: boolean;
+  weight: number;
 }
 
-export interface JobFilterOptions {
-  categories: JobCategoryOption[];
-  locations: string[];
-  totalJobs: number;
+export interface JobCreator {
+  userId: number;
+  fullName: string | null;
 }
 
-export interface ApplyJobRequest {
-  jobId: number;
-  resumeId: number | null;
-  coverLetter: string;
+export interface RecruiterJobSummary {
+  id: number;
+  slug: string;
+  title: string;
+  status: JobStatus;
+  employmentType: EmploymentType;
+  workplaceType: WorkplaceType;
+  location: string | null;
+  skillCount: number;
+  createdBy: JobCreator;
+  publishedAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
-export interface ApplyJobResponse {
-  applicationId: number;
+export interface RecruiterJob {
+  id: number;
+  slug: string;
+  title: string;
+  status: JobStatus;
+  description: string;
+  requirements: string | null;
+  benefits: string | null;
+  employmentType: EmploymentType;
+  workplaceType: WorkplaceType;
+  experienceLevel: ExperienceLevel;
+  minExperienceMonths: number;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  salaryCurrency: string;
+  location: string | null;
+  openings: number;
+  category: JobCategoryRef | null;
+  skills: JobSkillResponse[];
+  createdBy: JobCreator;
+  publishedAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface JobRequest {
+  title: string;
+  description: string;
+  requirements: string;
+  benefits: string;
+  employmentType: EmploymentType;
+  workplaceType: WorkplaceType;
+  experienceLevel: ExperienceLevel;
+  minExperienceMonths: number;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  salaryCurrency: string;
+  location: string;
+  openings: number;
+  categoryId: number | null;
+}
+
+export interface JobSkillInput {
+  skillId: number;
+  isRequired: boolean;
+  weight: number;
+}
+
+export interface UpdateJobSkillsRequest {
+  skills: JobSkillInput[];
+}
+
+export interface ChangeJobStatusRequest {
+  action: JobStatusAction;
+  expiresAt?: string | null;
+}
+
+export interface RecruiterJobQuery {
+  status: JobStatus | null;
+  mine: boolean;
+  page: number;
+  size: number;
 }

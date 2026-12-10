@@ -7,7 +7,9 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { foundationApi, foundationKeys } from '@/services/foundationApi';
+import { recruiterJobApi, recruiterJobKeys } from '@/services/recruiterJobApi';
 import type { ApiErrorResponse } from '@/types/api';
+import type { JobStatus } from '@/types/job';
 
 /** `GET /companies/me` answers 404 while the recruiter does not belong to a company yet. */
 const isNotFound = (error: unknown): boolean =>
@@ -33,6 +35,35 @@ const MEMBERSHIP_ROLE_LABEL = {
   MEMBER: 'Thành viên',
 } as const;
 
+function JobStatCard({
+  label,
+  status,
+  count,
+  isLoading,
+}: {
+  label: string;
+  status: JobStatus | null;
+  count: number;
+  isLoading: boolean;
+}) {
+  return (
+    <Card padding="sm" className="flex flex-col justify-between gap-2">
+      <p className="text-[12px] font-medium text-muted">{label}</p>
+      {isLoading ? (
+        <Skeleton className="h-8 w-14" />
+      ) : (
+        <p className="text-2xl font-bold text-ink tabular-nums">{count}</p>
+      )}
+      <Link
+        to="/recruiter/jobs"
+        className="text-[12px] font-semibold text-primary hover:text-primary-strong"
+      >
+        {status === null ? 'Tất cả tin' : 'Xem tin'} →
+      </Link>
+    </Card>
+  );
+}
+
 export const RecruiterDashboard = () => {
   const companyQuery = useQuery({
     queryKey: foundationKeys.company(),
@@ -46,9 +77,38 @@ export const RecruiterDashboard = () => {
     enabled: companyQuery.isError,
   });
 
+  const hasCompany = companyQuery.isSuccess;
+
+  const jobsTotalQuery = useQuery({
+    queryKey: recruiterJobKeys.list({ status: null, mine: false, page: 0, size: 1 }),
+    queryFn: () => recruiterJobApi.list({ status: null, mine: false, page: 0, size: 1 }),
+    enabled: hasCompany,
+  });
+  const jobsPublishedQuery = useQuery({
+    queryKey: recruiterJobKeys.list({ status: 'PUBLISHED', mine: false, page: 0, size: 1 }),
+    queryFn: () =>
+      recruiterJobApi.list({ status: 'PUBLISHED', mine: false, page: 0, size: 1 }),
+    enabled: hasCompany,
+  });
+  const jobsDraftQuery = useQuery({
+    queryKey: recruiterJobKeys.list({ status: 'DRAFT', mine: false, page: 0, size: 1 }),
+    queryFn: () => recruiterJobApi.list({ status: 'DRAFT', mine: false, page: 0, size: 1 }),
+    enabled: hasCompany,
+  });
+  const jobsPausedQuery = useQuery({
+    queryKey: recruiterJobKeys.list({ status: 'PAUSED', mine: false, page: 0, size: 1 }),
+    queryFn: () => recruiterJobApi.list({ status: 'PAUSED', mine: false, page: 0, size: 1 }),
+    enabled: hasCompany,
+  });
+
   const company = companyQuery.isSuccess ? companyQuery.data : null;
   const pendingRequest = myRequestsQuery.data?.find((request) => request.status === 'PENDING');
   const hasUnexpectedError = companyQuery.error && !isNotFound(companyQuery.error);
+  const statsLoading =
+    jobsTotalQuery.isPending ||
+    jobsPublishedQuery.isPending ||
+    jobsDraftQuery.isPending ||
+    jobsPausedQuery.isPending;
 
   return (
     <div className="space-y-6">
@@ -59,17 +119,48 @@ export const RecruiterDashboard = () => {
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Tổng quan</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted">
-            Theo dõi trạng thái công ty và các bước cần hoàn tất trước khi đăng tin tuyển dụng.
+            Theo dõi hoạt động tuyển dụng và các bước cần hoàn tất trước khi đăng tin.
           </p>
         </header>
-        {company?.status === 'VERIFIED' && (
-          <Button variant="secondary" size="md">
-            + Đăng tin mới
-          </Button>
+        {company && (
+          <Link to="/recruiter/jobs/new">
+            <Button variant="secondary" size="md">
+              + Đăng tin mới
+            </Button>
+          </Link>
         )}
       </div>
 
       {hasUnexpectedError && <Alert type="error" message={companyQuery.error?.message ?? ''} />}
+
+      {hasCompany && (
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <JobStatCard
+            label="Tổng tin tuyển dụng"
+            status={null}
+            count={jobsTotalQuery.data?.totalElements ?? 0}
+            isLoading={statsLoading}
+          />
+          <JobStatCard
+            label="Đang tuyển"
+            status="PUBLISHED"
+            count={jobsPublishedQuery.data?.totalElements ?? 0}
+            isLoading={statsLoading}
+          />
+          <JobStatCard
+            label="Bản nháp"
+            status="DRAFT"
+            count={jobsDraftQuery.data?.totalElements ?? 0}
+            isLoading={statsLoading}
+          />
+          <JobStatCard
+            label="Tạm dừng"
+            status="PAUSED"
+            count={jobsPausedQuery.data?.totalElements ?? 0}
+            isLoading={statsLoading}
+          />
+        </div>
+      )}
 
       {companyQuery.isPending ? (
         <Skeleton className="h-40 w-full" />
@@ -98,12 +189,17 @@ export const RecruiterDashboard = () => {
               }
             />
           )}
-          <Link
-            to="/recruiter/company"
-            className="mt-4 inline-block text-sm font-semibold text-primary hover:text-primary-strong"
-          >
-            Quản lý hồ sơ công ty →
-          </Link>
+          <div className="mt-4 flex flex-wrap gap-3 text-sm font-semibold">
+            <Link to="/recruiter/company" className="text-primary hover:text-primary-strong">
+              Quản lý hồ sơ công ty →
+            </Link>
+            <Link to="/recruiter/jobs" className="text-primary hover:text-primary-strong">
+              Quản lý tin tuyển dụng →
+            </Link>
+            <Link to="/recruiter/applicants" className="text-primary hover:text-primary-strong">
+              Xem ứng viên →
+            </Link>
+          </div>
         </Card>
       ) : (
         <Card>

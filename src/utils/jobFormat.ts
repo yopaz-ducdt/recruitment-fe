@@ -1,4 +1,9 @@
-import type { EmploymentType, ExperienceLevel, WorkMode } from '@/types/job';
+import type {
+  EmploymentType,
+  ExperienceLevel,
+  JobStatus,
+  WorkplaceType,
+} from '@/types/job';
 
 export const EMPLOYMENT_TYPE_LABELS: Record<EmploymentType, string> = {
   FULL_TIME: 'Toàn thời gian',
@@ -8,25 +13,30 @@ export const EMPLOYMENT_TYPE_LABELS: Record<EmploymentType, string> = {
   FREELANCE: 'Tự do',
 };
 
-export const WORK_MODE_LABELS: Record<WorkMode, string> = {
+export const WORKPLACE_TYPE_LABELS: Record<WorkplaceType, string> = {
   ONSITE: 'Tại văn phòng',
   HYBRID: 'Hybrid',
   REMOTE: 'Remote',
 };
 
 export const EXPERIENCE_LEVEL_LABELS: Record<ExperienceLevel, string> = {
-  INTERN: 'Thực tập sinh',
-  FRESHER: 'Mới tốt nghiệp',
+  NO_EXPERIENCE: 'Không yêu cầu kinh nghiệm',
   JUNIOR: 'Nhân viên',
   MIDDLE: 'Chuyên viên',
   SENIOR: 'Senior',
-  LEAD: 'Trưởng nhóm / Quản lý',
+  LEAD: 'Trưởng nhóm',
+  MANAGER: 'Quản lý',
 };
 
-export const SORT_LABELS: Record<'RELEVANT' | 'RECENT' | 'SALARY_DESC', string> = {
-  RELEVANT: 'Phù hợp nhất',
-  RECENT: 'Ngày đăng',
-  SALARY_DESC: 'Lương cao nhất',
+export const JOB_STATUS_META: Record<
+  JobStatus,
+  { label: string; variant: 'neutral' | 'primary' | 'success' | 'warning' | 'danger' }
+> = {
+  DRAFT: { label: 'Bản nháp', variant: 'neutral' },
+  PUBLISHED: { label: 'Đang tuyển', variant: 'success' },
+  PAUSED: { label: 'Tạm dừng', variant: 'warning' },
+  CLOSED: { label: 'Đã đóng', variant: 'neutral' },
+  EXPIRED: { label: 'Hết hạn', variant: 'danger' },
 };
 
 export const SALARY_RANGES: { value: number; label: string }[] = [
@@ -35,6 +45,17 @@ export const SALARY_RANGES: { value: number; label: string }[] = [
   { value: 20_000_000, label: 'Từ 20 triệu' },
   { value: 30_000_000, label: 'Từ 30 triệu' },
   { value: 50_000_000, label: 'Từ 50 triệu' },
+];
+
+export const POPULAR_LOCATIONS = [
+  'Hà Nội',
+  'TP. Hồ Chí Minh',
+  'Đà Nẵng',
+  'Hải Phòng',
+  'Cần Thơ',
+  'Bình Dương',
+  'Bắc Ninh',
+  'Đồng Nai',
 ];
 
 const trimAmount = (value: number): string =>
@@ -83,10 +104,26 @@ export const formatSalary = (
   return `${min.toLocaleString('vi-VN')} - ${max.toLocaleString('vi-VN')} đ`;
 };
 
+export const formatExperience = (months: number): string => {
+  if (months <= 0) return 'Không yêu cầu kinh nghiệm';
+  if (months < 12) return `${months} tháng kinh nghiệm`;
+  const years = months / 12;
+  return `${Number.isInteger(years) ? years : years.toFixed(1)} năm kinh nghiệm`;
+};
+
 export const formatDate = (iso: string): string => {
   const date = new Date(iso);
   return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 };
+
+export const formatDateTime = (iso: string): string =>
+  new Date(iso).toLocaleString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
 export const formatRelativeDate = (iso: string): string => {
   const published = new Date(iso);
@@ -102,3 +139,5 @@ export const isNewJob = (iso: string): boolean => {
   const published = new Date(iso).getTime();
   return Date.now() - published <= 3 * 86_400_000;
 };
+
+export const toPercent = (score: number): number => Math.round(score * 100);

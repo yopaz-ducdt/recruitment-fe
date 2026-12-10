@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Spinner } from '@/components/ui/Spinner';
 import { CandidatePageHeader } from '@/components/candidate/CandidatePageHeader';
 import { CandidateSidebarCard } from '@/components/candidate/CandidateSidebarCard';
+import { ResumeAnalysisModal } from '@/components/resume/ResumeAnalysisModal';
 import { candidateApi, candidateKeys } from '@/services/candidateApi';
 import { resumeApi, resumeKeys } from '@/services/resumeApi';
 import { extractApiErrors } from '@/utils/validation';
@@ -137,6 +138,7 @@ export function Resumes() {
   const [fileError, setFileError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
+  const [analysisResume, setAnalysisResume] = useState<ResumeResponse | null>(null);
 
   const resumesQuery = useQuery({
     queryKey: resumeKeys.list(0, 20),
@@ -303,6 +305,17 @@ export function Resumes() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                      {resume.parseStatus === 'DONE' && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="rounded-full"
+                          onClick={() => setAnalysisResume(resume)}
+                          disabled={isActing}
+                        >
+                          Phân tích AI
+                        </Button>
+                      )}
                       <Button
                         variant="outline"
                         size="sm"
@@ -356,6 +369,12 @@ export function Resumes() {
           />
         </aside>
       </div>
+
+      <ResumeAnalysisModal
+        open={analysisResume !== null}
+        resume={analysisResume}
+        onClose={() => setAnalysisResume(null)}
+      />
     </div>
   );
 }

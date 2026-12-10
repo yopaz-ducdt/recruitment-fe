@@ -19,7 +19,7 @@ interface WorkspaceHeaderProps {
 }
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `shrink-0 rounded-control px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+  `shrink-0 rounded-control px-2 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors xl:px-3 xl:text-sm ${
     isActive
       ? 'text-primary bg-primary-soft'
       : 'text-muted hover:text-ink hover:bg-surface-muted/40'
@@ -96,7 +96,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
             <span className="text-lg font-bold whitespace-nowrap text-ink">{brandLabel}</span>
           </Link>
 
-          <nav aria-label="Điều hướng chính" className="hidden min-w-0 flex-1 items-center gap-1 xl:flex">
+          <nav aria-label="Điều hướng chính" className="hidden min-w-0 flex-1 items-center gap-0.5 lg:flex xl:gap-1">
             {navItems.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass}>
                 {item.label}
@@ -122,7 +122,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
               aria-label={menuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpenPath(menuOpen ? null : pathname)}
-              className="inline-flex size-9 items-center justify-center rounded-control border border-line text-ink transition-colors hover:bg-surface-muted xl:hidden"
+              className="inline-flex size-9 items-center justify-center rounded-control border border-line text-ink transition-colors hover:bg-surface-muted lg:hidden"
             >
               {menuOpen ? <CloseIcon /> : <MenuIcon />}
             </button>
@@ -132,7 +132,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
         {menuOpen && (
           <div
             ref={panelRef}
-            className="absolute inset-x-0 top-full z-30 border-b border-line bg-surface shadow-panel xl:hidden"
+            className="absolute inset-x-0 top-full z-30 border-b border-line bg-surface shadow-panel lg:hidden"
           >
             <nav
               aria-label="Điều hướng chính"

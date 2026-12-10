@@ -5,11 +5,12 @@ import { WorkspaceHeader, type WorkspaceNavItem } from '@/components/common/Work
 
 const NAV_ITEMS: WorkspaceNavItem[] = [
   { to: '/jobs', label: 'Tìm việc làm' },
+  { to: '/candidate/recommendations', label: 'Gợi ý việc làm' },
   { to: '/candidate/resumes', label: 'CV của tôi' },
   { to: '/candidate/applications', label: 'Đơn ứng tuyển' },
   { to: '/candidate/profile', label: 'Hồ sơ' },
   { to: '/candidate/preferences', label: 'Nguyện vọng' },
-  { to: '/candidate/notifications', label: 'Thông báo' },
+  { to: '/candidate/account', label: 'Tài khoản' },
 ];
 
 export const CandidateLayout: React.FC = () => {
