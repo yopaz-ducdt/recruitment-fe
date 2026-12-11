@@ -7,6 +7,7 @@ import { jobApi, jobKeys } from '@/services/jobApi';
 import { foundationApi, foundationKeys } from '@/services/foundationApi';
 import { useJobFilters } from '@/hooks/useJobFilters';
 import { useSavedJobs } from '@/hooks/useSavedJobs';
+import { useAuth } from '@/hooks/useAuth';
 import { JobSearchBar } from '@/components/jobs/JobSearchBar';
 import { JobFilterSidebar } from '@/components/jobs/JobFilterSidebar';
 import { JobResultToolbar } from '@/components/jobs/JobResultToolbar';
@@ -23,7 +24,9 @@ import { POPULAR_LOCATIONS } from '@/utils/jobFormat';
 export const JobList = () => {
   const api = useJobFilters();
   const { filters } = api;
+  const { user, isAuthenticated } = useAuth();
   const { toggleSave, isSaved } = useSavedJobs();
+  const canSave = !isAuthenticated || user?.role === 'CANDIDATE';
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const categoriesQuery = useQuery({
@@ -158,7 +161,7 @@ export const JobList = () => {
                     key={job.id}
                     job={job}
                     saved={isSaved(job.id)}
-                    onToggleSave={() => toggleSave(job.id)}
+                    onToggleSave={canSave ? () => toggleSave(job.id) : undefined}
                   />
                 ))}
               </div>

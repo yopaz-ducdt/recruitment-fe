@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/hooks/useAuth';
 import { authApi } from '@/services/authApi';
 import { extractApiErrors, validateConfirmPassword, validatePassword } from '@/utils/validation';
+import { notificationCenterPath } from '@/utils/notificationFormat';
 import type { UserRole } from '@/types/auth';
 
 const ROLE_LABEL: Record<UserRole, string> = {
@@ -170,13 +171,85 @@ export function Account() {
                 </dd>
               </div>
             </dl>
-            <Link
-              to={NOTIFICATION_PATH[user.role]}
-              className="mt-4 inline-block text-sm font-semibold text-primary hover:text-primary-strong"
-            >
-              Cài đặt thông báo →
-            </Link>
+            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-sm font-semibold">
+              <Link
+                to={NOTIFICATION_PATH[user.role]}
+                className="text-primary hover:text-primary-strong"
+              >
+                Cài đặt thông báo →
+              </Link>
+              <Link
+                to={notificationCenterPath[user.role]}
+                className="text-primary hover:text-primary-strong"
+              >
+                Trung tâm thông báo →
+              </Link>
+            </div>
           </Card>
+
+          {user.role === 'CANDIDATE' && (
+            <Card>
+              <h2 className="text-base font-bold text-ink-strong">Tương tác của bạn</h2>
+              <div className="mt-3 grid gap-2 text-sm font-semibold">
+                <Link
+                  to="/candidate/saved-jobs"
+                  className="rounded-panel border border-line px-3 py-2 text-primary hover:bg-primary-soft"
+                >
+                  Việc làm đã lưu →
+                </Link>
+                <Link
+                  to="/candidate/followed-companies"
+                  className="rounded-panel border border-line px-3 py-2 text-primary hover:bg-primary-soft"
+                >
+                  Công ty đang theo dõi →
+                </Link>
+                <Link
+                  to="/candidate/job-alerts"
+                  className="rounded-panel border border-line px-3 py-2 text-primary hover:bg-primary-soft"
+                >
+                  Job alert của tôi →
+                </Link>
+              </div>
+            </Card>
+          )}
+
+          {user.role === 'ADMIN' && (
+            <Card>
+              <h2 className="text-base font-bold text-ink-strong">Vận hành hệ thống</h2>
+              <div className="mt-3 grid gap-2 text-sm font-semibold">
+                <Link
+                  to="/admin/reports"
+                  className="rounded-panel border border-line px-3 py-2 text-primary hover:bg-primary-soft"
+                >
+                  Báo cáo vi phạm →
+                </Link>
+                <Link
+                  to="/admin/audit-logs"
+                  className="rounded-panel border border-line px-3 py-2 text-primary hover:bg-primary-soft"
+                >
+                  Nhật ký hoạt động →
+                </Link>
+                <Link
+                  to="/admin/settings"
+                  className="rounded-panel border border-line px-3 py-2 text-primary hover:bg-primary-soft"
+                >
+                  Cấu hình hệ thống →
+                </Link>
+                <Link
+                  to="/admin/model-versions"
+                  className="rounded-panel border border-line px-3 py-2 text-primary hover:bg-primary-soft"
+                >
+                  Model Registry →
+                </Link>
+                <Link
+                  to="/admin/ai-jobs"
+                  className="rounded-panel border border-line px-3 py-2 text-primary hover:bg-primary-soft"
+                >
+                  Tác vụ AI →
+                </Link>
+              </div>
+            </Card>
+          )}
 
           <Card>
             <h2 className="text-base font-bold text-ink-strong">Phiên đăng nhập</h2>

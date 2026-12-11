@@ -31,7 +31,7 @@ export interface CandidateApplicationResponse {
   appliedAt: string;
   updatedAt: string;
   job: ApplicationJobRef;
-  resume: ApplicationResumeRef;
+  resume: ApplicationResumeRef | null;
 }
 
 export interface ApplicationHistoryResponse {
@@ -63,7 +63,7 @@ export interface RecruiterApplicationResponse {
   appliedAt: string;
   updatedAt: string;
   candidate: ApplicantResponse;
-  resume: ApplicationResumeRef;
+  resume: ApplicationResumeRef | null;
   matchStatus: MatchStatus;
   score: number | null;
 }

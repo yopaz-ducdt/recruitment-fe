@@ -212,7 +212,9 @@ export function CandidateApplications() {
                       </p>
                       <p className="mt-1 text-[12px] text-muted">
                         CV đã nộp:{' '}
-                        <span className="font-medium text-ink">{application.resume.originalFilename}</span>
+                        <span className="font-medium text-ink">
+                          {application.resume?.originalFilename ?? 'Không còn CV đính kèm'}
+                        </span>
                       </p>
                     </div>
 

@@ -8,6 +8,7 @@ const NAV_ITEMS: WorkspaceNavItem[] = [
   { to: '/candidate/recommendations', label: 'Gợi ý việc làm' },
   { to: '/candidate/resumes', label: 'CV của tôi' },
   { to: '/candidate/applications', label: 'Đơn ứng tuyển' },
+  { to: '/candidate/saved-jobs', label: 'Việc đã lưu' },
   { to: '/candidate/profile', label: 'Hồ sơ' },
   { to: '/candidate/preferences', label: 'Nguyện vọng' },
   { to: '/candidate/account', label: 'Tài khoản' },

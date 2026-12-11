@@ -23,6 +23,9 @@ import { NotificationSettings } from '@/pages/candidate/NotificationSettings';
 import { Resumes } from '@/pages/candidate/Resumes';
 import { CandidateApplications } from '@/pages/candidate/Applications';
 import { CandidateRecommendations } from '@/pages/candidate/Recommendations';
+import { SavedJobs } from '@/pages/candidate/SavedJobs';
+import { FollowedCompanies } from '@/pages/candidate/FollowedCompanies';
+import { JobAlerts } from '@/pages/candidate/JobAlerts';
 
 // Recruiter pages
 import { RecruiterDashboard } from '@/pages/recruiter/Dashboard';
@@ -40,6 +43,14 @@ import { Categories } from '@/pages/admin/Categories';
 import { Skills } from '@/pages/admin/Skills';
 import { CompanyApprovals } from '@/pages/admin/CompanyApprovals';
 import { AdminUsers } from '@/pages/admin/Users';
+import { AdminReports } from '@/pages/admin/Reports';
+import { AdminAuditLogs } from '@/pages/admin/AuditLogs';
+import { AdminSystemSettings } from '@/pages/admin/SystemSettings';
+import { AdminModelVersions } from '@/pages/admin/ModelVersions';
+import { AdminAiJobs } from '@/pages/admin/AiJobs';
+
+// Shared notifications
+import { NotificationCenter } from '@/pages/notifications/NotificationCenter';
 
 // Shared account settings
 import { Account } from '@/pages/account/Account';
@@ -79,9 +90,13 @@ export const router = createBrowserRouter([
               { path: '/candidate/profile', element: <CandidateProfile /> },
               { path: '/candidate/preferences', element: <CandidatePreferences /> },
               { path: '/candidate/notifications', element: <NotificationSettings /> },
+              { path: '/candidate/notification-center', element: <NotificationCenter /> },
               { path: '/candidate/resumes', element: <Resumes /> },
               { path: '/candidate/applications', element: <CandidateApplications /> },
               { path: '/candidate/recommendations', element: <CandidateRecommendations /> },
+              { path: '/candidate/saved-jobs', element: <SavedJobs /> },
+              { path: '/candidate/followed-companies', element: <FollowedCompanies /> },
+              { path: '/candidate/job-alerts', element: <JobAlerts /> },
               { path: '/candidate/account', element: <Account /> },
             ],
           },
@@ -110,6 +125,7 @@ export const router = createBrowserRouter([
               { path: '/recruiter/join-requests', element: <CompanyJoinRequests /> },
               { path: '/recruiter/profile', element: <RecruiterProfilePage /> },
               { path: '/recruiter/notifications', element: <NotificationSettings /> },
+              { path: '/recruiter/notification-center', element: <NotificationCenter /> },
               { path: '/recruiter/account', element: <Account /> },
             ],
           },
@@ -133,7 +149,13 @@ export const router = createBrowserRouter([
               { path: '/admin/categories', element: <Categories /> },
               { path: '/admin/skills', element: <Skills /> },
               { path: '/admin/users', element: <AdminUsers /> },
+              { path: '/admin/reports', element: <AdminReports /> },
+              { path: '/admin/audit-logs', element: <AdminAuditLogs /> },
+              { path: '/admin/settings', element: <AdminSystemSettings /> },
+              { path: '/admin/model-versions', element: <AdminModelVersions /> },
+              { path: '/admin/ai-jobs', element: <AdminAiJobs /> },
               { path: '/admin/notifications', element: <NotificationSettings /> },
+              { path: '/admin/notification-center', element: <NotificationCenter /> },
               { path: '/admin/account', element: <Account /> },
             ],
           },

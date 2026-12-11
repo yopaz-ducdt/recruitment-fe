@@ -9,6 +9,8 @@ const NAV_ITEMS: WorkspaceNavItem[] = [
   { to: '/admin/categories', label: 'Danh mục' },
   { to: '/admin/skills', label: 'Kỹ năng' },
   { to: '/admin/users', label: 'Người dùng' },
+  { to: '/admin/reports', label: 'Báo cáo' },
+  { to: '/admin/settings', label: 'Cấu hình' },
   { to: '/admin/account', label: 'Tài khoản' },
 ];
 

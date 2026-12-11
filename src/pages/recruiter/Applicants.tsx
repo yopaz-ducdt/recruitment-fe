@@ -10,6 +10,7 @@ import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Spinner } from '@/components/ui/Spinner';
 import { ApplicationStatusBadge } from '@/components/applications/ApplicationStatusBadge';
+import { MatchRadarChart } from '@/components/applications/MatchRadarChart';
 import { Pagination } from '@/components/jobs/Pagination';
 import { applicationApi, applicationKeys } from '@/services/applicationApi';
 import { recruiterJobApi, recruiterJobKeys } from '@/services/recruiterJobApi';
@@ -142,45 +143,22 @@ function ApplicationMatchModal({
 
               {match.reason && (
                 <>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-panel border border-line p-3">
-                      <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-                        Điểm kỹ năng
-                      </p>
-                      <p className="mt-1 text-lg font-bold text-ink tabular-nums">
-                        {match.reason.skillScore === null
-                          ? '—'
-                          : `${toPercent(match.reason.skillScore)}%`}
-                      </p>
-                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-muted">
-                        <div
-                          className="h-full rounded-full bg-primary"
-                          style={{
-                            width: `${Math.min(toPercent(match.reason.skillScore ?? 0), 100)}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                    <div className="rounded-panel border border-line p-3">
-                      <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-                        Điểm ngữ nghĩa
-                      </p>
-                      <p className="mt-1 text-lg font-bold text-ink tabular-nums">
-                        {match.reason.semanticScore === null
-                          ? '—'
-                          : `${toPercent(match.reason.semanticScore)}%`}
-                      </p>
-                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-muted">
-                        <div
-                          className="h-full rounded-full bg-ai"
-                          style={{
-                            width: `${Math.min(
-                              toPercent(match.reason.semanticScore ?? 0),
-                              100,
-                            )}%`,
-                          }}
-                        />
-                      </div>
+                  <div className="grid gap-4 sm:grid-cols-[280px_minmax(0,1fr)] sm:items-center">
+                    <MatchRadarChart
+                      skillScore={match.reason.skillScore}
+                      semanticScore={match.reason.semanticScore}
+                      overallScore={match.score}
+                      matchedCount={match.reason.matchedCount}
+                      jobSkillCount={match.reason.jobSkillCount}
+                    />
+                    <div className="rounded-panel bg-ai-soft p-3 text-[12px] leading-5 text-ink">
+                      <p className="font-semibold">Cách đọc biểu đồ</p>
+                      <ul className="mt-1.5 space-y-1 text-muted">
+                        <li>• Kỹ năng: mức đáp ứng kỹ năng tin tuyển dụng yêu cầu.</li>
+                        <li>• Ngữ nghĩa: độ tương đồng giữa nội dung CV và mô tả công việc.</li>
+                        <li>• Tổng hợp: điểm matching cuối cùng của đơn ứng tuyển.</li>
+                        <li>• Độ phủ: số kỹ năng khớp trên tổng số kỹ năng của tin.</li>
+                      </ul>
                     </div>
                   </div>
                   <MatchReasonPanel
@@ -511,7 +489,10 @@ export function RecruiterApplicants() {
                           <span>Nộp {formatDateTime(application.appliedAt)}</span>
                         </p>
                         <p className="mt-1 text-[12px] text-muted">
-                          CV: <span className="font-medium text-ink">{application.resume.originalFilename}</span>
+                          CV:{' '}
+                          <span className="font-medium text-ink">
+                            {application.resume?.originalFilename ?? 'Không còn CV đính kèm'}
+                          </span>
                         </p>
                       </div>
 

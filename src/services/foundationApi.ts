@@ -37,6 +37,7 @@ export const foundationKeys = {
     [...foundationKeys.all, 'company-join-requests', status] as const,
   adminCompanies: (query: AdminCompanyQuery) =>
     [...foundationKeys.all, 'admin-companies', query] as const,
+  adminCompany: (id: number) => [...foundationKeys.all, 'admin-company', id] as const,
 };
 
 export const foundationApi = {

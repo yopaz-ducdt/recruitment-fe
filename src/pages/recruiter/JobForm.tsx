@@ -105,8 +105,8 @@ function JobEditorForm({
   const [workplaceType, setWorkplaceType] = useState<WorkplaceType>(
     job?.workplaceType ?? 'ONSITE',
   );
-  const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>(
-    job?.experienceLevel ?? 'JUNIOR',
+  const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel | ''>(
+    job ? (job.experienceLevel ?? '') : 'JUNIOR',
   );
   const [minExperienceMonths, setMinExperienceMonths] = useState(
     String(job?.minExperienceMonths ?? 0),
@@ -149,7 +149,7 @@ function JobEditorForm({
     benefits: benefits.trim(),
     employmentType,
     workplaceType,
-    experienceLevel,
+    experienceLevel: experienceLevel === '' ? null : experienceLevel,
     minExperienceMonths: Number(minExperienceMonths) || 0,
     salaryMin: salaryMin.trim() === '' ? null : Number(salaryMin),
     salaryMax: salaryMax.trim() === '' ? null : Number(salaryMax),
@@ -270,12 +270,8 @@ function JobEditorForm({
     if (publish && expiresAt) {
       const publishDate = new Date(`${expiresAt}T23:59:59`);
       const now = new Date();
-      const maxDate = new Date();
-      maxDate.setDate(maxDate.getDate() + 90);
       if (publishDate.getTime() <= now.getTime()) {
         errors.expiresAt = 'Hạn đăng tin phải sau thời điểm hiện tại.';
-      } else if (publishDate.getTime() > maxDate.getTime()) {
-        errors.expiresAt = 'Hạn đăng tin không quá 90 ngày kể từ hôm nay.';
       }
     }
     if (publish && !skills.some((skill) => skill.isRequired)) {
@@ -427,8 +423,13 @@ function JobEditorForm({
               <Select
                 label="Cấp bậc / kinh nghiệm"
                 value={experienceLevel}
-                onChange={(event) => setExperienceLevel(event.target.value as ExperienceLevel)}
+                onChange={(event) =>
+                  setExperienceLevel(
+                    event.target.value === '' ? '' : (event.target.value as ExperienceLevel),
+                  )
+                }
               >
+                <option value="">Chưa xác định</option>
                 {EXPERIENCE_ORDER.map((value) => (
                   <option key={value} value={value}>
                     {EXPERIENCE_LEVEL_LABELS[value]}
@@ -463,7 +464,7 @@ function JobEditorForm({
                 type="date"
                 value={expiresAt}
                 error={fieldErrors.expiresAt}
-                hint="Để trống để dùng mặc định 30 ngày; tối đa 90 ngày."
+                hint="Để trống để dùng số ngày mặc định của hệ thống; giới hạn tối đa do quản trị viên cấu hình."
                 onChange={(event) => setExpiresAt(event.target.value)}
               />
             </div>

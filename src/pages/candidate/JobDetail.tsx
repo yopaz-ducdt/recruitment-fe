@@ -1,20 +1,25 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ApplyJobModal } from '@/components/jobs/ApplyJobModal';
+import { ReportModal } from '@/components/reports/ReportModal';
 import { jobApi, jobKeys } from '@/services/jobApi';
 import { useAuth } from '@/hooks/useAuth';
 import { useSavedJobs } from '@/hooks/useSavedJobs';
+import { useCompanyFollows } from '@/hooks/useCompanyFollows';
+import { extractApiErrors } from '@/utils/validation';
 import {
   ArrowLeftIcon,
   BriefcaseIcon,
   BuildingIcon,
   CalendarIcon,
   ClockIcon,
+  FlagIcon,
   HeartIcon,
   LocationIcon,
   MoneyIcon,
@@ -131,7 +136,19 @@ function ApplyCard({ jobId, title }: { jobId: number; title: string }) {
 export const JobDetailPage = () => {
   const { jobId } = useParams<{ jobId: string }>();
   const numericId = Number(jobId);
-  const { isSaved, toggleSave } = useSavedJobs();
+  const { isAuthenticated, user } = useAuth();
+  const { isSaved, toggleSave, isToggling } = useSavedJobs();
+  const {
+    isFollowing,
+    toggleFollow,
+    isPending: isFollowPending,
+    error: followError,
+  } = useCompanyFollows();
+  const [reportTarget, setReportTarget] = useState<{
+    type: 'JOB' | 'COMPANY';
+    id: number;
+    label: string;
+  } | null>(null);
 
   const jobQuery = useQuery({
     queryKey: jobKeys.detail(numericId),
@@ -188,6 +205,9 @@ export const JobDetailPage = () => {
   const saved = isSaved(job.id);
   const requirementLines = splitLines(job.requirements);
   const benefitLines = splitLines(job.benefits);
+  const experienceValue = job.experienceLevel
+    ? `${EXPERIENCE_LEVEL_LABELS[job.experienceLevel]} · ${formatExperience(job.minExperienceMonths)}`
+    : formatExperience(job.minExperienceMonths);
 
   return (
     <div className="space-y-4">
@@ -236,19 +256,36 @@ export const JobDetailPage = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => toggleSave(job.id)}
-            aria-pressed={saved}
-            className={`flex size-10 shrink-0 items-center justify-center self-start rounded-full border transition-colors ${
-              saved
-                ? 'border-primary bg-primary-soft text-primary'
-                : 'border-primary text-primary hover:bg-primary-soft'
-            }`}
-            aria-label={saved ? 'Bỏ lưu việc làm' : 'Lưu việc làm'}
-          >
-            <HeartIcon className="size-5" filled={saved} />
-          </button>
+          <div className="flex shrink-0 gap-2 self-start">
+            {(!isAuthenticated || user?.role === 'CANDIDATE') && (
+              <button
+                type="button"
+                onClick={() => toggleSave(job.id)}
+                aria-pressed={saved}
+                disabled={isToggling}
+                className={`flex size-10 items-center justify-center rounded-full border transition-colors ${
+                  saved
+                    ? 'border-primary bg-primary-soft text-primary'
+                    : 'border-primary text-primary hover:bg-primary-soft'
+                }`}
+                aria-label={saved ? 'Bỏ lưu việc làm' : 'Lưu việc làm'}
+              >
+                <HeartIcon className="size-5" filled={saved} />
+              </button>
+            )}
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={() =>
+                  setReportTarget({ type: 'JOB', id: job.id, label: job.title })
+                }
+                className="flex size-10 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-warning/40 hover:bg-warning-soft hover:text-warning"
+                aria-label="Báo cáo tin tuyển dụng"
+              >
+                <FlagIcon className="size-5" />
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-x-6 gap-y-4 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -260,7 +297,7 @@ export const JobDetailPage = () => {
           <MetaItem
             icon={<UsersIcon className="size-4" />}
             label="Kinh nghiệm"
-            value={`${EXPERIENCE_LEVEL_LABELS[job.experienceLevel]} · ${formatExperience(job.minExperienceMonths)}`}
+            value={experienceValue}
           />
           <MetaItem
             icon={<BuildingIcon className="size-4" />}
@@ -305,7 +342,23 @@ export const JobDetailPage = () => {
           <ApplyCard jobId={job.id} title={job.title} />
 
           <Card padding="md" className="space-y-2.5">
-            <h2 className="text-base font-bold text-ink-strong">Thông tin công ty</h2>
+            <div className="flex items-start justify-between gap-2">
+              <h2 className="text-base font-bold text-ink-strong">Thông tin công ty</h2>
+              {(!isAuthenticated || user?.role === 'CANDIDATE') && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0 rounded-full"
+                  isLoading={isFollowPending}
+                  onClick={() => toggleFollow(job.company.id)}
+                >
+                  {isFollowing(job.company.id) ? 'Đang theo dõi' : 'Theo dõi công ty'}
+                </Button>
+              )}
+            </div>
+            {followError && (
+              <Alert type="error" message={extractApiErrors(followError).generalError ?? ''} />
+            )}
             <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
               {job.company.name}
               <VerifiedIcon className="size-4 text-primary" />
@@ -344,9 +397,32 @@ export const JobDetailPage = () => {
                 ))}
               </div>
             )}
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={() =>
+                  setReportTarget({
+                    type: 'COMPANY',
+                    id: job.company.id,
+                    label: job.company.name,
+                  })
+                }
+                className="text-[12px] font-medium text-muted hover:text-danger"
+              >
+                Báo cáo công ty
+              </button>
+            )}
           </Card>
         </div>
       </div>
+
+      <ReportModal
+        open={reportTarget !== null}
+        onClose={() => setReportTarget(null)}
+        targetType={reportTarget?.type ?? 'JOB'}
+        targetId={reportTarget?.id ?? 0}
+        targetLabel={reportTarget?.label ?? ''}
+      />
     </div>
   );
 };

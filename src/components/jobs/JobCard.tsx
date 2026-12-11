@@ -89,9 +89,11 @@ export function JobCard({
           <span className="hidden items-center rounded-full bg-[#edeff0] px-2.5 py-[3px] text-[12px] font-medium text-ink-strong sm:inline-flex">
             {EMPLOYMENT_TYPE_LABELS[job.employmentType]}
           </span>
-          <span className="hidden items-center rounded-full bg-[#edeff0] px-2.5 py-[3px] text-[12px] font-medium text-ink-strong md:inline-flex">
-            {EXPERIENCE_LEVEL_LABELS[job.experienceLevel]}
-          </span>
+          {job.experienceLevel && (
+            <span className="hidden items-center rounded-full bg-[#edeff0] px-2.5 py-[3px] text-[12px] font-medium text-ink-strong md:inline-flex">
+              {EXPERIENCE_LEVEL_LABELS[job.experienceLevel]}
+            </span>
+          )}
           {job.workplaceType !== 'ONSITE' && (
             <span className="inline-flex items-center rounded-full bg-[#e8f3ff] px-2.5 py-[3px] text-[12px] font-semibold text-[#0b6bcb]">
               {WORKPLACE_TYPE_LABELS[job.workplaceType]}

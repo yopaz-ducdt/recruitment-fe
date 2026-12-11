@@ -44,7 +44,7 @@ export interface JobSummary {
   title: string;
   employmentType: EmploymentType;
   workplaceType: WorkplaceType;
-  experienceLevel: ExperienceLevel;
+  experienceLevel: ExperienceLevel | null;
   minExperienceMonths: number;
   salaryMin: number | null;
   salaryMax: number | null;
@@ -126,7 +126,7 @@ export interface RecruiterJob {
   benefits: string | null;
   employmentType: EmploymentType;
   workplaceType: WorkplaceType;
-  experienceLevel: ExperienceLevel;
+  experienceLevel: ExperienceLevel | null;
   minExperienceMonths: number;
   salaryMin: number | null;
   salaryMax: number | null;
@@ -149,7 +149,7 @@ export interface JobRequest {
   benefits: string;
   employmentType: EmploymentType;
   workplaceType: WorkplaceType;
-  experienceLevel: ExperienceLevel;
+  experienceLevel: ExperienceLevel | null;
   minExperienceMonths: number;
   salaryMin: number | null;
   salaryMax: number | null;
