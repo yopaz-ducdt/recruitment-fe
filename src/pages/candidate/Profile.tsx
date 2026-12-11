@@ -57,6 +57,7 @@ function ProfileForm({
   const [headline, setHeadline] = useState(initialValue?.headline ?? '');
   const [phone, setPhone] = useState(initialValue?.phone ?? '');
   const [address, setAddress] = useState(initialValue?.address ?? '');
+  const [discoverable, setDiscoverable] = useState(initialValue?.discoverable ?? false);
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -85,6 +86,7 @@ function ProfileForm({
       headline: headline.trim(),
       phone: phone.trim(),
       address: address.trim(),
+      discoverable,
     });
   };
 
@@ -147,6 +149,27 @@ function ProfileForm({
             onChange={(e) => setAddress(e.target.value)}
           />
         </div>
+
+        <label className="mt-4 flex cursor-pointer items-start justify-between gap-4 rounded-panel border border-line p-4">
+          <span className="min-w-0">
+            <span className="block text-sm font-medium text-ink">
+              Cho phép nhà tuyển dụng tìm thấy hồ sơ
+            </span>
+            <span className="mt-1 block text-xs leading-5 text-muted">
+              Khi bật, hồ sơ và CV mặc định của bạn có thể xuất hiện trong danh sách ứng viên phù
+              hợp với tin tuyển dụng. Thông tin liên hệ chỉ được chia sẻ khi bạn ứng tuyển.
+            </span>
+          </span>
+          <span className="pt-0.5">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={discoverable}
+              onChange={(event) => setDiscoverable(event.currentTarget.checked)}
+              className="size-5 cursor-pointer accent-primary"
+            />
+          </span>
+        </label>
       </SectionCard>
 
       <div className="flex items-center justify-end gap-3">

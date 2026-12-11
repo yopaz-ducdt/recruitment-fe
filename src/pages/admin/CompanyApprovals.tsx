@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
+import { Modal } from '@/components/ui/Modal';
 import { Textarea } from '@/components/ui/Textarea';
 import { Spinner } from '@/components/ui/Spinner';
 import { foundationApi, foundationKeys } from '@/services/foundationApi';
@@ -31,6 +32,9 @@ const statusLabel: Record<CompanyStatus, string> = {
 const requiresReason = (status: CompanyStatus): boolean =>
   status === 'REJECTED' || status === 'SUSPENDED';
 
+const formatMoment = (value: string | null): string =>
+  value ? new Date(value).toLocaleString('vi-VN') : '—';
+
 export function CompanyApprovals() {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<StatusFilter>('PENDING');
@@ -39,6 +43,7 @@ export function CompanyApprovals() {
   const [acting, setActing] = useState<{ company: AdminCompanyResponse; status: CompanyStatus } | null>(null);
   const [reason, setReason] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
+  const [detailId, setDetailId] = useState<number | null>(null);
 
   const query = {
     ...(status === 'ALL' ? {} : { status }),
@@ -51,6 +56,14 @@ export function CompanyApprovals() {
     queryKey: foundationKeys.adminCompanies(query),
     queryFn: () => foundationApi.getAdminCompanies(query),
   });
+
+  const detailQuery = useQuery({
+    queryKey: foundationKeys.adminCompany(detailId ?? 0),
+    queryFn: () => foundationApi.getAdminCompany(detailId as number),
+    enabled: detailId !== null,
+    retry: false,
+  });
+  const detail = detailQuery.data;
 
   const updateStatus = useMutation({
     mutationFn: ({ id, nextStatus, note }: { id: number; nextStatus: CompanyStatus; note?: string }) =>
@@ -172,6 +185,13 @@ export function CompanyApprovals() {
                 </div>
 
                 <div className="flex flex-wrap items-start gap-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setDetailId(company.id)}
+                  >
+                    Chi tiết
+                  </Button>
                   {company.status !== 'VERIFIED' && (
                     <Button size="sm" onClick={() => startAction(company, 'VERIFIED')}>
                       Xác minh
@@ -262,6 +282,121 @@ export function CompanyApprovals() {
           )}
         </>
       )}
+
+      <Modal
+        open={detailId !== null}
+        onClose={() => setDetailId(null)}
+        title="Chi tiết công ty"
+        description={detail?.name}
+        size="lg"
+        footer={
+          <div className="flex justify-end">
+            <Button variant="outline" onClick={() => setDetailId(null)}>
+              Đóng
+            </Button>
+          </div>
+        }
+      >
+        {detailQuery.isPending ? (
+          <div className="flex min-h-40 items-center justify-center gap-3 text-sm text-muted">
+            <Spinner /> Đang tải chi tiết công ty...
+          </div>
+        ) : detailQuery.error ? (
+          <Alert type="error" message={detailQuery.error.message} />
+        ) : detail ? (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-3">
+              <h3 className="text-lg font-semibold text-ink">{detail.name}</h3>
+              <Badge variant={statusVariant[detail.status]}>
+                {statusLabel[detail.status]}
+              </Badge>
+              <span className="text-xs text-muted tabular-nums">
+                {detail.memberCount} thành viên
+              </span>
+            </div>
+
+            <dl className="grid gap-4 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-[12px] text-muted">Mã số thuế</dt>
+                <dd className="mt-0.5 font-medium text-ink">{detail.taxCode}</dd>
+              </div>
+              <div>
+                <dt className="text-[12px] text-muted">Slug</dt>
+                <dd className="mt-0.5 font-medium text-ink">{detail.slug}</dd>
+              </div>
+              <div>
+                <dt className="text-[12px] text-muted">Lĩnh vực</dt>
+                <dd className="mt-0.5 font-medium text-ink">{detail.industry || '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-[12px] text-muted">Quy mô</dt>
+                <dd className="mt-0.5 font-medium text-ink">{detail.sizeRange || '—'}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-[12px] text-muted">Địa chỉ</dt>
+                <dd className="mt-0.5 font-medium text-ink">{detail.address || '—'}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-[12px] text-muted">Website</dt>
+                <dd className="mt-0.5 font-medium text-ink">
+                  {detail.website ? (
+                    <a
+                      href={detail.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      {detail.website}
+                    </a>
+                  ) : (
+                    '—'
+                  )}
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-[12px] text-muted">Chủ sở hữu</dt>
+                <dd className="mt-0.5 font-medium text-ink">
+                  {detail.owner
+                    ? `${detail.owner.fullName} (${detail.owner.email})${
+                        detail.owner.phone ? ` · ${detail.owner.phone}` : ''
+                      }`
+                    : '—'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[12px] text-muted">Ngày tạo</dt>
+                <dd className="mt-0.5 font-medium text-ink">{formatMoment(detail.createdAt)}</dd>
+              </div>
+              <div>
+                <dt className="text-[12px] text-muted">Cập nhật gần nhất</dt>
+                <dd className="mt-0.5 font-medium text-ink">{formatMoment(detail.updatedAt)}</dd>
+              </div>
+              <div>
+                <dt className="text-[12px] text-muted">Ngày xác minh</dt>
+                <dd className="mt-0.5 font-medium text-ink">{formatMoment(detail.verifiedAt)}</dd>
+              </div>
+            </dl>
+
+            {detail.description && (
+              <div className="border-t border-line pt-4">
+                <h4 className="text-[12px] font-semibold uppercase tracking-wide text-muted">
+                  Giới thiệu
+                </h4>
+                <p className="mt-1.5 whitespace-pre-line text-sm leading-6 text-ink">
+                  {detail.description}
+                </p>
+              </div>
+            )}
+
+            {detail.reviewNote && (
+              <div className="rounded-panel border border-danger/30 bg-danger-soft p-3 text-sm text-danger">
+                <span className="font-semibold">Ghi chú duyệt: </span>
+                {detail.reviewNote}
+              </div>
+            )}
+          </div>
+        ) : null}
+      </Modal>
     </div>
   );
 }

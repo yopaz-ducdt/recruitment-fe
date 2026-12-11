@@ -83,7 +83,7 @@ export function Skills() {
 
   const skillsQuery = useQuery({
     queryKey: foundationKeys.skillSearch(search),
-    queryFn: () => foundationApi.getSkills(search),
+    queryFn: () => foundationApi.getSkills(search, 50),
   });
 
   const invalidate = async () => {
@@ -163,7 +163,10 @@ export function Skills() {
           <div className="space-y-4 border-b border-line p-5">
             <div>
               <h2 className="font-semibold text-ink">Thư viện kỹ năng</h2>
-              <p className="mt-1 text-xs text-muted">Tìm theo tên, bí danh hoặc nhóm.</p>
+              <p className="mt-1 text-xs text-muted">
+                Tìm theo tên, bí danh hoặc nhóm. Hiển thị tối đa 50 kỹ năng; nhập từ khóa để thu
+                hẹp kết quả.
+              </p>
             </div>
             <Input
               label="Tìm kỹ năng"

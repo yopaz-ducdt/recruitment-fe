@@ -7,11 +7,11 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Spinner } from '@/components/ui/Spinner';
 import { CandidatePageHeader } from '@/components/candidate/CandidatePageHeader';
 import { CandidateSidebarCard } from '@/components/candidate/CandidateSidebarCard';
+import { ResumeAnalysisModal } from '@/components/resume/ResumeAnalysisModal';
 import { candidateApi, candidateKeys } from '@/services/candidateApi';
 import { resumeApi, resumeKeys } from '@/services/resumeApi';
 import { extractApiErrors } from '@/utils/validation';
 import {
-  MAX_RESUME_COUNT,
   PARSE_STATUS_META,
   RESUME_KIND_LABEL,
   formatFileSize,
@@ -40,12 +40,10 @@ function FileKindBadge({ resume }: { resume: ResumeResponse }) {
 }
 
 function UploadDropzone({
-  disabled,
   isUploading,
   progress,
   onPick,
 }: {
-  disabled: boolean;
   isUploading: boolean;
   progress: number | null;
   onPick: (file: File) => void;
@@ -56,7 +54,7 @@ function UploadDropzone({
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setDragging(false);
-    if (disabled) return;
+    if (isUploading) return;
     const file = event.dataTransfer.files?.[0];
     if (file) onPick(file);
   };
@@ -65,13 +63,13 @@ function UploadDropzone({
     <div
       onDragOver={(event) => {
         event.preventDefault();
-        if (!disabled) setDragging(true);
+        if (!isUploading) setDragging(true);
       }}
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}
       className={`rounded-panel border-2 border-dashed p-5 text-center transition-colors sm:p-6 ${
         dragging ? 'border-primary bg-primary-soft' : 'border-line bg-surface'
-      } ${disabled ? 'opacity-70' : ''}`}
+      } ${isUploading ? 'opacity-70' : ''}`}
     >
       <input
         ref={inputRef}
@@ -84,7 +82,7 @@ function UploadDropzone({
           event.currentTarget.value = '';
           if (file) onPick(file);
         }}
-        disabled={disabled || isUploading}
+        disabled={isUploading}
       />
 
       <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary">
@@ -100,10 +98,10 @@ function UploadDropzone({
       </div>
 
       <p className="mt-3 text-sm font-semibold text-ink-strong">
-        {disabled ? 'Đã đạt giới hạn CV' : 'Kéo thả CV vào đây hoặc chọn file'}
+        Kéo thả CV vào đây hoặc chọn file
       </p>
       <p className="mt-1 text-[12px] text-muted">
-        Hỗ trợ PDF, DOCX · tối đa 5 MB · tối đa {MAX_RESUME_COUNT} CV
+        Hỗ trợ PDF, DOCX · dung lượng và số lượng theo cấu hình hệ thống
       </p>
 
       <Button
@@ -111,7 +109,6 @@ function UploadDropzone({
         variant="outline"
         size="sm"
         isLoading={isUploading}
-        disabled={disabled}
         onClick={() => inputRef.current?.click()}
       >
         + Chọn CV từ máy tính
@@ -137,10 +134,17 @@ export function Resumes() {
   const [fileError, setFileError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
+  const [analysisResume, setAnalysisResume] = useState<ResumeResponse | null>(null);
 
   const resumesQuery = useQuery({
     queryKey: resumeKeys.list(0, 20),
     queryFn: () => resumeApi.list(0, 20),
+    refetchInterval: (query) =>
+      query.state.data?.items.some(
+        (resume) => resume.parseStatus === 'PENDING' || resume.parseStatus === 'PROCESSING',
+      )
+        ? 5000
+        : false,
   });
 
   const profileQuery = useQuery({
@@ -216,7 +220,9 @@ export function Resumes() {
   };
 
   const resumes = resumesQuery.data?.items ?? [];
-  const atLimit = resumes.length >= MAX_RESUME_COUNT;
+  const processingCount = resumes.filter(
+    (resume) => resume.parseStatus === 'PENDING' || resume.parseStatus === 'PROCESSING',
+  ).length;
 
   return (
     <div className="space-y-5">
@@ -234,17 +240,10 @@ export function Resumes() {
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-4">
           <UploadDropzone
-            disabled={atLimit}
             isUploading={upload.isPending}
             progress={progress}
             onPick={handlePick}
           />
-
-          {atLimit && (
-            <p className="text-center text-[13px] text-warning">
-              Đã đạt giới hạn {MAX_RESUME_COUNT} CV. Xóa bớt CV để tải lên CV mới.
-            </p>
-          )}
 
           {resumesQuery.isPending ? (
             <div className="space-y-3">
@@ -266,9 +265,15 @@ export function Resumes() {
                 <h2 className="text-base font-bold text-ink-strong">
                   Danh sách CV
                   <span className="ml-1.5 text-[13px] font-normal text-muted tabular-nums">
-                    ({resumes.length}/{MAX_RESUME_COUNT})
+                    ({resumes.length})
                   </span>
                 </h2>
+                {processingCount > 0 && (
+                  <span className="flex items-center gap-1.5 text-[12px] text-muted">
+                    <Spinner size="sm" />
+                    AI đang xử lý {processingCount} CV
+                  </span>
+                )}
               </div>
 
               {resumes.map((resume) => {
@@ -303,6 +308,17 @@ export function Resumes() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                      {resume.parseStatus === 'DONE' && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="rounded-full"
+                          onClick={() => setAnalysisResume(resume)}
+                          disabled={isActing}
+                        >
+                          Phân tích AI
+                        </Button>
+                      )}
                       <Button
                         variant="outline"
                         size="sm"
@@ -356,6 +372,12 @@ export function Resumes() {
           />
         </aside>
       </div>
+
+      <ResumeAnalysisModal
+        open={analysisResume !== null}
+        resume={analysisResume}
+        onClose={() => setAnalysisResume(null)}
+      />
     </div>
   );
 }

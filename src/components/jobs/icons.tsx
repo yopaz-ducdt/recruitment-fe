@@ -221,3 +221,31 @@ export function ArrowLeftIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function BellIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path
+        d="M5.2 13.8h9.6c.8 0 1.3-.9.8-1.5l-1.4-1.8V7.8a3.2 3.2 0 0 0-6.4 0v2.7l-1.4 1.8c-.5.6 0 1.5.8 1.5M8 16.2h4"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function FlagIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path
+        d="M5 3.8v12.4M5 4.6h10l-1.7 3 1.7 3H5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

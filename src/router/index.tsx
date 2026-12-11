@@ -21,18 +21,39 @@ import { CandidateProfile } from '@/pages/candidate/Profile';
 import { CandidatePreferences } from '@/pages/candidate/Preferences';
 import { NotificationSettings } from '@/pages/candidate/NotificationSettings';
 import { Resumes } from '@/pages/candidate/Resumes';
+import { CandidateApplications } from '@/pages/candidate/Applications';
+import { CandidateRecommendations } from '@/pages/candidate/Recommendations';
+import { SavedJobs } from '@/pages/candidate/SavedJobs';
+import { FollowedCompanies } from '@/pages/candidate/FollowedCompanies';
+import { JobAlerts } from '@/pages/candidate/JobAlerts';
 
 // Recruiter pages
 import { RecruiterDashboard } from '@/pages/recruiter/Dashboard';
 import { RecruiterSetup } from '@/pages/recruiter/Setup';
 import { JoinCompany } from '@/pages/recruiter/JoinCompany';
 import { CompanyJoinRequests } from '@/pages/recruiter/JoinRequests';
+import { RecruiterJobs } from '@/pages/recruiter/Jobs';
+import { RecruiterJobForm } from '@/pages/recruiter/JobForm';
+import { RecruiterApplicants } from '@/pages/recruiter/Applicants';
+import { RecruiterProfilePage } from '@/pages/recruiter/Profile';
 
 // Admin pages
 import { AdminDashboard } from '@/pages/admin/Dashboard';
 import { Categories } from '@/pages/admin/Categories';
 import { Skills } from '@/pages/admin/Skills';
 import { CompanyApprovals } from '@/pages/admin/CompanyApprovals';
+import { AdminUsers } from '@/pages/admin/Users';
+import { AdminReports } from '@/pages/admin/Reports';
+import { AdminAuditLogs } from '@/pages/admin/AuditLogs';
+import { AdminSystemSettings } from '@/pages/admin/SystemSettings';
+import { AdminModelVersions } from '@/pages/admin/ModelVersions';
+import { AdminAiJobs } from '@/pages/admin/AiJobs';
+
+// Shared notifications
+import { NotificationCenter } from '@/pages/notifications/NotificationCenter';
+
+// Shared account settings
+import { Account } from '@/pages/account/Account';
 import { NotFound } from '@/pages/NotFound';
 
 export const router = createBrowserRouter([
@@ -69,8 +90,14 @@ export const router = createBrowserRouter([
               { path: '/candidate/profile', element: <CandidateProfile /> },
               { path: '/candidate/preferences', element: <CandidatePreferences /> },
               { path: '/candidate/notifications', element: <NotificationSettings /> },
+              { path: '/candidate/notification-center', element: <NotificationCenter /> },
               { path: '/candidate/resumes', element: <Resumes /> },
-              { path: '/candidate/applications', element: <JobList /> },
+              { path: '/candidate/applications', element: <CandidateApplications /> },
+              { path: '/candidate/recommendations', element: <CandidateRecommendations /> },
+              { path: '/candidate/saved-jobs', element: <SavedJobs /> },
+              { path: '/candidate/followed-companies', element: <FollowedCompanies /> },
+              { path: '/candidate/job-alerts', element: <JobAlerts /> },
+              { path: '/candidate/account', element: <Account /> },
             ],
           },
         ],
@@ -89,13 +116,17 @@ export const router = createBrowserRouter([
             element: <RecruiterLayout />,
             children: [
               { path: '/recruiter/dashboard', element: <RecruiterDashboard /> },
-              { path: '/recruiter/jobs', element: <RecruiterDashboard /> },
-              { path: '/recruiter/applicants', element: <RecruiterDashboard /> },
+              { path: '/recruiter/jobs', element: <RecruiterJobs /> },
+              { path: '/recruiter/jobs/new', element: <RecruiterJobForm /> },
+              { path: '/recruiter/jobs/:jobId/edit', element: <RecruiterJobForm /> },
+              { path: '/recruiter/applicants', element: <RecruiterApplicants /> },
               { path: '/recruiter/company', element: <RecruiterSetup /> },
               { path: '/recruiter/join', element: <JoinCompany /> },
               { path: '/recruiter/join-requests', element: <CompanyJoinRequests /> },
-              { path: '/recruiter/profile', element: <RecruiterSetup /> },
+              { path: '/recruiter/profile', element: <RecruiterProfilePage /> },
               { path: '/recruiter/notifications', element: <NotificationSettings /> },
+              { path: '/recruiter/notification-center', element: <NotificationCenter /> },
+              { path: '/recruiter/account', element: <Account /> },
             ],
           },
         ],
@@ -117,8 +148,15 @@ export const router = createBrowserRouter([
               { path: '/admin/companies', element: <CompanyApprovals /> },
               { path: '/admin/categories', element: <Categories /> },
               { path: '/admin/skills', element: <Skills /> },
-              { path: '/admin/users', element: <AdminDashboard /> },
+              { path: '/admin/users', element: <AdminUsers /> },
+              { path: '/admin/reports', element: <AdminReports /> },
+              { path: '/admin/audit-logs', element: <AdminAuditLogs /> },
+              { path: '/admin/settings', element: <AdminSystemSettings /> },
+              { path: '/admin/model-versions', element: <AdminModelVersions /> },
+              { path: '/admin/ai-jobs', element: <AdminAiJobs /> },
               { path: '/admin/notifications', element: <NotificationSettings /> },
+              { path: '/admin/notification-center', element: <NotificationCenter /> },
+              { path: '/admin/account', element: <Account /> },
             ],
           },
         ],

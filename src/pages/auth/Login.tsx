@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/hooks/useAuth';
+import { authApi } from '@/services/authApi';
 import { extractApiErrors, validateEmail } from '@/utils/validation';
 
 export const Login: React.FC = () => {
@@ -16,11 +17,18 @@ export const Login: React.FC = () => {
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
+  const [emailNotVerified, setEmailNotVerified] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
+  const [resendError, setResendError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setGeneralError(null);
+    setEmailNotVerified(false);
+    setResendMessage(null);
+    setResendError(null);
 
     const errors: Record<string, string> = {};
     const emailErr = validateEmail(email);
@@ -47,7 +55,7 @@ export const Login: React.FC = () => {
       const from = (location.state as { from?: { pathname: string } })?.from?.pathname;
       const roleHome = {
         ADMIN: '/admin/dashboard',
-        RECRUITER: '/recruiter/profile',
+        RECRUITER: '/recruiter/dashboard',
         CANDIDATE: '/jobs',
       }[profile.role];
       navigate(from ?? roleHome, { replace: true });
@@ -55,13 +63,39 @@ export const Login: React.FC = () => {
       const extracted = extractApiErrors(err);
       setGeneralError(extracted.generalError);
       setFieldErrors(extracted.fieldErrors);
+      setEmailNotVerified(extracted.code === 'EMAIL_NOT_VERIFIED');
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const handleResendVerification = async () => {
+    const emailErr = validateEmail(email);
+    if (emailErr) {
+      setFieldErrors((prev) => ({ ...prev, email: emailErr }));
+      return;
+    }
+
+    setResendMessage(null);
+    setResendError(null);
+    setIsResending(true);
+    try {
+      const response = await authApi.resendVerification({
+        email: email.trim().toLowerCase(),
+      });
+      setResendMessage(response.message);
+    } catch (err) {
+      setResendError(extractApiErrors(err).generalError);
+    } finally {
+      setIsResending(false);
+    }
+  };
+
   const handleEmailChange = (val: string) => {
     setEmail(val);
+    setEmailNotVerified(false);
+    setResendMessage(null);
+    setResendError(null);
     if (fieldErrors.email) {
       setFieldErrors((prev) => {
         const next = { ...prev };
@@ -93,7 +127,37 @@ export const Login: React.FC = () => {
         </p>
       </div>
 
-      {generalError && <Alert type="error" message={generalError} className="mb-5" />}
+      {generalError && !emailNotVerified && (
+        <Alert type="error" message={generalError} className="mb-5" />
+      )}
+
+      {emailNotVerified && (
+        <div className="mb-5 rounded-control border border-warning/30 bg-warning-soft p-3.5 text-sm">
+          <p className="font-semibold text-warning">Tài khoản chưa được xác thực email.</p>
+          <p className="mt-1 text-[12px] leading-5 text-ink">
+            Nhập mã 6 chữ số đã gửi tới {email.trim()} hoặc yêu cầu gửi lại mã.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Link to={`/verify-email?email=${encodeURIComponent(email.trim())}`}>
+              <Button size="sm">Nhập mã xác thực</Button>
+            </Link>
+            <Button
+              size="sm"
+              variant="outline"
+              isLoading={isResending}
+              onClick={handleResendVerification}
+            >
+              Gửi lại mã
+            </Button>
+          </div>
+          {resendMessage && (
+            <p className="mt-2 text-[12px] font-medium text-success">{resendMessage}</p>
+          )}
+          {resendError && (
+            <p className="mt-2 text-[12px] font-medium text-danger">{resendError}</p>
+          )}
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <Input

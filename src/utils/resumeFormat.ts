@@ -2,8 +2,6 @@ import type { ResumeParseStatus } from '@/types/resume';
 
 export type ResumeFileKind = 'pdf' | 'docx' | 'other';
 
-export const MAX_RESUME_BYTES = 5 * 1024 * 1024;
-export const MAX_RESUME_COUNT = 10;
 export const ALLOWED_RESUME_EXTENSIONS = ['.pdf', '.docx'];
 
 export const resumeFileKind = (contentType: string, filename: string): ResumeFileKind => {
@@ -48,9 +46,6 @@ export const validateResumeFile = (file: File): string | null => {
   const lower = file.name.toLowerCase();
   if (!ALLOWED_RESUME_EXTENSIONS.some((extension) => lower.endsWith(extension))) {
     return 'CV phải là file PDF hoặc Word (.docx).';
-  }
-  if (file.size > MAX_RESUME_BYTES) {
-    return 'File CV vượt quá dung lượng cho phép (tối đa 5 MB).';
   }
   if (file.size === 0) {
     return 'Vui lòng chọn file CV để tải lên.';

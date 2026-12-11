@@ -1,13 +1,17 @@
 import { ChevronDownIcon, CloseIcon, FilterIcon } from './icons';
-import { SORT_LABELS, EMPLOYMENT_TYPE_LABELS, EXPERIENCE_LEVEL_LABELS, WORK_MODE_LABELS, SALARY_RANGES } from '@/utils/jobFormat';
+import {
+  EMPLOYMENT_TYPE_LABELS,
+  EXPERIENCE_LEVEL_LABELS,
+  SALARY_RANGES,
+  WORKPLACE_TYPE_LABELS,
+} from '@/utils/jobFormat';
 import type { JobFiltersApi } from '@/hooks/useJobFilters';
-import type { JobCategoryOption, JobSort } from '@/types/job';
+import type { CategoryTreeNode } from '@/types/foundation';
 
 interface JobResultToolbarProps {
   total: number;
-  sort: JobSort;
   api: JobFiltersApi;
-  categories: JobCategoryOption[];
+  categories: CategoryTreeNode[];
   onOpenFilters: () => void;
 }
 
@@ -17,19 +21,38 @@ interface ActiveChip {
   onRemove: () => void;
 }
 
-export function JobResultToolbar({ total, sort, api, categories, onOpenFilters }: JobResultToolbarProps) {
+const findCategoryName = (nodes: CategoryTreeNode[], id: number): string | null => {
+  for (const node of nodes) {
+    if (node.id === id) return node.name;
+    const childName = findCategoryName(node.children, id);
+    if (childName) return childName;
+  }
+  return null;
+};
+
+export function JobResultToolbar({
+  total,
+  api,
+  categories,
+  onOpenFilters,
+}: JobResultToolbarProps) {
   const { filters } = api;
 
   const chips: ActiveChip[] = [];
   if (filters.categoryId !== null) {
-    const categoryName =
-      categories.find((item) => item.id === filters.categoryId)?.name ?? 'Danh mục';
     chips.push({
       key: `category-${filters.categoryId}`,
-      label: categoryName,
-      onRemove: () => api.toggleCategory(filters.categoryId as number),
+      label: findCategoryName(categories, filters.categoryId) ?? 'Danh mục',
+      onRemove: () => api.setCategory(null),
     });
   }
+  filters.skills.forEach((skill) => {
+    chips.push({
+      key: `skill-${skill.skillId}`,
+      label: skill.name,
+      onRemove: () => api.removeSkill(skill.skillId),
+    });
+  });
   if (filters.location) {
     chips.push({ key: 'location', label: filters.location, onRemove: () => api.setLocation(null) });
   }
@@ -40,33 +63,37 @@ export function JobResultToolbar({ total, sort, api, categories, onOpenFilters }
       onRemove: () => api.setSalaryMin(null),
     });
   }
-  filters.experienceLevels.forEach((value) => {
+  if (filters.experienceLevel) {
     chips.push({
-      key: `exp-${value}`,
-      label: EXPERIENCE_LEVEL_LABELS[value],
-      onRemove: () => api.toggleExperience(value),
+      key: `exp-${filters.experienceLevel}`,
+      label: EXPERIENCE_LEVEL_LABELS[filters.experienceLevel],
+      onRemove: () => api.setExperience(null),
     });
-  });
-  filters.employmentTypes.forEach((value) => {
+  }
+  if (filters.employmentType) {
     chips.push({
-      key: `type-${value}`,
-      label: EMPLOYMENT_TYPE_LABELS[value],
-      onRemove: () => api.toggleEmployment(value),
+      key: `type-${filters.employmentType}`,
+      label: EMPLOYMENT_TYPE_LABELS[filters.employmentType],
+      onRemove: () => api.setEmployment(null),
     });
-  });
-  filters.workModes.forEach((value) => {
+  }
+  if (filters.workplaceType) {
     chips.push({
-      key: `mode-${value}`,
-      label: WORK_MODE_LABELS[value],
-      onRemove: () => api.toggleWorkMode(value),
+      key: `mode-${filters.workplaceType}`,
+      label: WORKPLACE_TYPE_LABELS[filters.workplaceType],
+      onRemove: () => api.setWorkplaceType(null),
     });
-  });
+  }
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">
-          Tìm thấy <span className="font-bold text-ink-strong tabular-nums">{total.toLocaleString('vi-VN')}</span> việc làm phù hợp
+          Tìm thấy{' '}
+          <span className="font-bold text-ink-strong tabular-nums">
+            {total.toLocaleString('vi-VN')}
+          </span>{' '}
+          việc làm phù hợp
         </p>
 
         <div className="flex items-center gap-2">
@@ -84,24 +111,10 @@ export function JobResultToolbar({ total, sort, api, categories, onOpenFilters }
             )}
           </button>
 
-          <label className="inline-flex items-center gap-2 text-sm text-muted">
-            <span className="hidden sm:inline">Sắp xếp:</span>
-            <span className="relative">
-              <select
-                value={sort}
-                onChange={(event) => api.setSort(event.target.value as JobSort)}
-                aria-label="Sắp xếp kết quả"
-                className="cursor-pointer appearance-none rounded-[4px] border border-line bg-surface py-2 pl-3 pr-8 text-sm font-medium text-ink outline-none focus:border-primary"
-              >
-                {(Object.keys(SORT_LABELS) as JobSort[]).map((value) => (
-                  <option key={value} value={value}>
-                    {SORT_LABELS[value]}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            </span>
-          </label>
+          <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-line bg-surface px-3 py-2 text-sm font-medium text-ink">
+            Mới nhất
+            <ChevronDownIcon className="size-3.5 text-muted" />
+          </span>
         </div>
       </div>
 
