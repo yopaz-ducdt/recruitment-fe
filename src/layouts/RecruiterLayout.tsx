@@ -7,6 +7,7 @@ const NAV_ITEMS: WorkspaceNavItem[] = [
   { to: '/recruiter/dashboard', label: 'Tổng quan', end: true },
   { to: '/recruiter/jobs', label: 'Tin tuyển dụng' },
   { to: '/recruiter/applicants', label: 'Ứng viên' },
+  { to: '/recruiter/interviews', label: 'Lịch phỏng vấn' },
   { to: '/recruiter/company', label: 'Công ty' },
   { to: '/recruiter/profile', label: 'Hồ sơ' },
   { to: '/recruiter/join-requests', label: 'Yêu cầu gia nhập' },

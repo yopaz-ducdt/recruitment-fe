@@ -106,3 +106,10 @@ export const extractApiErrors = (err: unknown): ExtractedApiError => {
     fieldErrors: {},
   };
 };
+
+export const errorMessage = (err: unknown): string | null => {
+  if (!err) return null;
+  if (isAxiosError(err)) return extractApiErrors(err).generalError;
+  if (err instanceof Error) return err.message;
+  return 'Đã có lỗi xảy ra.';
+};
