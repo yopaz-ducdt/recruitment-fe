@@ -29,9 +29,17 @@ export function CandidateSidebarCard({ profile, preferences }: CandidateSidebarC
     <div className="space-y-4">
       <div className="rounded-panel border border-line bg-surface p-4 shadow-panel">
         <div className="flex items-center gap-3">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-soft text-lg font-bold text-primary">
-            {displayName.charAt(0).toUpperCase()}
-          </span>
+          {profile?.avatarUrl ? (
+            <img
+              src={profile.avatarUrl}
+              alt={displayName}
+              className="size-12 shrink-0 rounded-full border border-line object-cover"
+            />
+          ) : (
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-soft text-lg font-bold text-primary">
+              {displayName.charAt(0).toUpperCase()}
+            </span>
+          )}
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-ink-strong">{displayName}</p>
             <p className="truncate text-[12px] text-muted">{headline || 'Chưa có tiêu đề hồ sơ'}</p>

@@ -305,11 +305,34 @@ export const handlers = [
       headline: payload.headline || null,
       phone: payload.phone || null,
       address: payload.address || null,
+      avatarUrl: candidateProfile?.avatarUrl ?? null,
       discoverable: payload.discoverable ?? false,
       createdAt: candidateProfile?.createdAt ?? now,
       updatedAt: now,
     };
     return ok(candidateProfile, 'Lưu hồ sơ ứng viên thành công.');
+  }),
+  http.put('/api/candidate/profile/avatar', async ({ request }) => {
+    if (!candidateProfile) {
+      return fail('CANDIDATE_PROFILE_NOT_FOUND', 'Bạn chưa tạo hồ sơ ứng viên.', 404);
+    }
+    const formData = await request.formData();
+    const file = formData.get('file');
+    if (!(file instanceof File) || file.size === 0) {
+      return fail('INVALID_IMAGE_FILE', 'Vui lòng chọn ảnh để tải lên.', 400);
+    }
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      return fail('INVALID_IMAGE_FILE', 'Chỉ chấp nhận ảnh PNG, JPG hoặc WebP.', 400);
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      return fail('FILE_TOO_LARGE', 'Ảnh không được vượt quá 2 MB.', 400);
+    }
+    candidateProfile = {
+      ...candidateProfile,
+      avatarUrl: URL.createObjectURL(file),
+      updatedAt: new Date().toISOString(),
+    };
+    return ok(candidateProfile, 'Cập nhật ảnh đại diện thành công.');
   }),
 
   // Candidate preferences
@@ -481,6 +504,45 @@ export const handlers = [
           : myCompany.status,
     };
     return ok(myCompany, 'Cập nhật thông tin công ty thành công.');
+  }),
+  http.put('/api/companies/me/logo', async ({ request }) => {
+    if (!myCompany) return fail('COMPANY_NOT_FOUND', 'Bạn chưa thuộc công ty nào', 404);
+    if (myRecruiterProfile?.membershipRole === 'MEMBER') {
+      return fail(
+        'COMPANY_PERMISSION_DENIED',
+        'Chỉ chủ sở hữu hoặc quản trị viên của công ty mới được đổi logo',
+        403,
+      );
+    }
+    if (myCompany.status === 'SUSPENDED') {
+      return fail(
+        'COMPANY_SUSPENDED',
+        'Công ty đang bị tạm ngưng nên không thể đổi logo',
+        409,
+      );
+    }
+    const formData = await request.formData();
+    const file = formData.get('file');
+    if (!(file instanceof File) || file.size === 0) {
+      return fail('INVALID_IMAGE_FILE', 'Vui lòng chọn ảnh để tải lên.', 400);
+    }
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      return fail('INVALID_IMAGE_FILE', 'Chỉ chấp nhận ảnh PNG, JPG hoặc WebP.', 400);
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      return fail('FILE_TOO_LARGE', 'Ảnh không được vượt quá 2 MB.', 400);
+    }
+    const logoUrl = URL.createObjectURL(file);
+    myCompany = { ...myCompany, logoUrl };
+    const adminCompany = companies.find((item) => item.id === myCompany!.id);
+    if (adminCompany) adminCompany.logoUrl = logoUrl;
+    if (myRecruiterProfile) {
+      myRecruiterProfile = {
+        ...myRecruiterProfile,
+        company: { ...myRecruiterProfile.company, logoUrl },
+      };
+    }
+    return ok(myCompany, 'Cập nhật logo công ty thành công.');
   }),
 
   // Recruiter profile

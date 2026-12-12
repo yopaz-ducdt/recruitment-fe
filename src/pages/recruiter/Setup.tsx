@@ -5,6 +5,7 @@ import { isAxiosError } from 'axios';
 import { Alert } from '@/components/ui/Alert';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { ImageUploadCard } from '@/components/common/ImageUploadCard';
 import { foundationApi, foundationKeys } from '@/services/foundationApi';
 import type {
   ApiErrorResponse,
@@ -26,6 +27,7 @@ export function RecruiterSetup() {
   const queryClient = useQueryClient();
   const [companyFieldErrors, setCompanyFieldErrors] = useState<Record<string, string>>({});
   const [companyError, setCompanyError] = useState<string | null>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
   const [profileFieldErrors, setProfileFieldErrors] = useState<Record<string, string>>({});
   const [profileError, setProfileError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -74,6 +76,20 @@ export function RecruiterSetup() {
       const extracted = extractApiErrors(error);
       setCompanyError(extracted.generalError);
       setCompanyFieldErrors(extracted.fieldErrors);
+    },
+  });
+
+  const uploadLogo = useMutation({
+    mutationFn: foundationApi.uploadCompanyLogo,
+    onSuccess: async (updated) => {
+      queryClient.setQueryData(foundationKeys.company(), updated);
+      setLogoError(null);
+      setNotice('Đã cập nhật logo công ty.');
+      await queryClient.invalidateQueries({ queryKey: foundationKeys.recruiterProfile() });
+    },
+    onError: (error) => {
+      setNotice(null);
+      setLogoError(extractApiErrors(error).generalError);
     },
   });
 
@@ -146,16 +162,43 @@ export function RecruiterSetup() {
       )}
 
       <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_0.9fr]">
-        <CompanyForm
-          key={company?.id ?? 'new-company'}
-          company={company}
-          initialFullName={profile?.fullName ?? ''}
-          isPending={createCompany.isPending || updateCompany.isPending}
-          error={companyError ?? undefined}
-          fieldErrors={companyFieldErrors}
-          onSubmitCreate={(payload) => createCompany.mutate(payload)}
-          onSubmitUpdate={(payload) => updateCompany.mutate(payload)}
-        />
+        <div className="space-y-5">
+          {company && (
+            <ImageUploadCard
+              title="Logo công ty"
+              description="Logo hiển thị trên tin tuyển dụng và hồ sơ công ty của bạn."
+              imageUrl={company.logoUrl}
+              alt={company.name}
+              fallback={
+                <span className="text-2xl font-bold text-primary">
+                  {company.name.trim().slice(0, 2).toUpperCase()}
+                </span>
+              }
+              shape="square"
+              fit="contain"
+              isPending={uploadLogo.isPending}
+              error={logoError}
+              disabled={company.myRole === 'MEMBER'}
+              disabledHint="Chỉ chủ sở hữu hoặc quản trị viên công ty mới có thể đổi logo."
+              onUpload={(file) => {
+                setLogoError(null);
+                setNotice(null);
+                uploadLogo.mutate(file);
+              }}
+            />
+          )}
+
+          <CompanyForm
+            key={company?.id ?? 'new-company'}
+            company={company}
+            initialFullName={profile?.fullName ?? ''}
+            isPending={createCompany.isPending || updateCompany.isPending}
+            error={companyError ?? undefined}
+            fieldErrors={companyFieldErrors}
+            onSubmitCreate={(payload) => createCompany.mutate(payload)}
+            onSubmitUpdate={(payload) => updateCompany.mutate(payload)}
+          />
+        </div>
 
         {profile ? (
           <ProfileForm
