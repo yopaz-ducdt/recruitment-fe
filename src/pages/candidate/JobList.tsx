@@ -198,6 +198,29 @@ export const JobList = () => {
 
         <TopIndustriesPanel />
       </div>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
+        <section
+          aria-label="Thị trường việc làm"
+          className="overflow-hidden rounded-hero border border-line bg-surface shadow-panel"
+        >
+          <JobMarketBanner />
+          <div className="grid divide-y divide-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+            <OpportunityGrowthChart />
+            <RecruitmentDemandChart />
+          </div>
+        </section>
+
+        <TopIndustriesPanel />
+      </div>
+
+      <FilterDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)}>
+        <JobFilterSidebar
+          api={api}
+          options={optionsQuery.data}
+          isLoading={optionsQuery.isPending}
+        />
+      </FilterDrawer>
     </div>
   );
 };
