@@ -2,18 +2,15 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/Alert';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { JobCard } from '@/components/jobs/JobCard';
-import { Pagination } from '@/components/jobs/Pagination';
-import { CompanyLogo } from '@/components/jobs/CompanyLogo';
-import { HeartIcon } from '@/components/jobs/icons';
-import { CandidatePageHeader } from '@/components/candidate/CandidatePageHeader';
+import { EmptyState } from '@/components/admin/EmptyState';
+import { TablePagination } from '@/components/admin/TablePagination';
+import { CandidatePanel } from '@/components/candidate/CandidatePanel';
+import { JobRowCard } from '@/components/candidate/JobRowCard';
 import { savedJobApi, savedJobKeys } from '@/services/interactionApi';
+import { EMPLOYMENT_TYPE_LABELS, WORKPLACE_TYPE_LABELS, formatDate, formatRelativeDate, formatSalary } from '@/utils/jobFormat';
 import { extractApiErrors } from '@/utils/validation';
-import { formatDateTime } from '@/utils/jobFormat';
 
 const PAGE_SIZE = 10;
 
@@ -31,7 +28,7 @@ export function SavedJobs() {
   const remove = useMutation({
     mutationFn: savedJobApi.unsave,
     onSuccess: async () => {
-      setNotice('Đã bỏ lưu tin tuyển dụng.');
+      setNotice('Đã bỏ lưu tin.');
       await queryClient.invalidateQueries({ queryKey: savedJobKeys.all });
     },
   });
@@ -40,98 +37,107 @@ export function SavedJobs() {
   const result = query.data;
 
   return (
-    <div className="space-y-5">
-      <CandidatePageHeader
-        title="Việc làm đã lưu"
-        description="Những tin bạn đã bookmark. Tin hết hạn vẫn được giữ lại để bạn dễ dàng dọn dẹp."
-      />
-
-      {notice && <Alert type="success" message={notice} />}
-      {removeError && <Alert type="error" message={removeError} />}
-
-      <div className="flex flex-wrap gap-3 text-sm font-semibold">
-        <Link to="/candidate/followed-companies" className="text-primary hover:text-primary-strong">
-          Công ty đang theo dõi →
+    <CandidatePanel
+      title="Việc làm đã lưu"
+      description="Tin bạn đã lưu để xem lại. Tin hết hạn vẫn hiện ở đây để bạn dọn dẹp."
+      action={
+        <Link to="/jobs">
+          <Button variant="outline" size="sm">
+            Tìm thêm việc
+          </Button>
         </Link>
-        <Link to="/candidate/job-alerts" className="text-primary hover:text-primary-strong">
-          Job alert của tôi →
-        </Link>
-      </div>
+      }
+    >
+      <div className="space-y-4">
+        {notice && <Alert type="success" message={notice} />}
+        {removeError && <Alert type="error" message={removeError} />}
 
-      {query.isPending ? (
-        <div className="space-y-3" aria-busy="true">
-          <Skeleton className="h-32 w-full rounded-panel" />
-          <Skeleton className="h-32 w-full rounded-panel" />
-        </div>
-      ) : query.error ? (
-        <Alert type="error" message={query.error.message} />
-      ) : !result || result.items.length === 0 ? (
-        <Card className="py-12 text-center">
-          <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
-            <HeartIcon className="size-6" />
-          </span>
-          <h2 className="mt-3 text-base font-semibold text-ink-strong">
-            Bạn chưa lưu tin tuyển dụng nào
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            Nhấn biểu tượng trái tim trên tin tuyển dụng để lưu lại xem sau.
-          </p>
-          <Link to="/jobs" className="mt-4 inline-block">
-            <Button size="sm">Tìm việc làm</Button>
-          </Link>
-        </Card>
-      ) : (
-        <>
+        {query.isPending ? (
+          <div className="space-y-3">
+            <Skeleton className="h-32 w-full rounded-panel" />
+            <Skeleton className="h-32 w-full rounded-panel" />
+          </div>
+        ) : query.error ? (
+          <Alert type="error" message={query.error.message} />
+        ) : !result || result.items.length === 0 ? (
+          <EmptyState
+            title="Bạn chưa lưu việc làm nào"
+            description="Bấm biểu tượng trái tim trên tin tuyển dụng để lưu lại xem sau."
+            action={
+              <Link to="/jobs">
+                <Button size="sm">Tìm việc làm</Button>
+              </Link>
+            }
+          />
+        ) : (
           <div className="space-y-3">
             {result.items.map((item) => {
-              const isPending = remove.isPending && remove.variables === item.job.id;
-              if (!item.available) {
-                return (
-                  <Card key={item.job.id} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <CompanyLogo name={item.job.company.name} logoUrl={item.job.company.logoUrl} />
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-semibold text-ink-strong">{item.job.title}</h3>
-                          <Badge variant="warning">Không còn công khai</Badge>
-                        </div>
-                        <p className="mt-1 text-[12px] text-muted">
-                          {item.job.company.name} · Đã lưu {formatDateTime(item.savedAt)}
-                        </p>
-                        <p className="mt-1 text-[12px] text-muted">
-                          Tin có thể đã đóng, hết hạn hoặc công ty đang tạm ngưng.
-                        </p>
-                      </div>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="rounded-full text-danger hover:bg-danger-soft"
-                      isLoading={isPending}
-                      onClick={() => remove.mutate(item.job.id)}
-                    >
-                      Bỏ lưu
-                    </Button>
-                  </Card>
-                );
-              }
+              const { job } = item;
+              const removing = remove.isPending && remove.variables === job.id;
               return (
-                <div key={item.job.id} className="space-y-1">
-                  <JobCard
-                    job={item.job}
-                    saved
-                    onToggleSave={() => remove.mutate(item.job.id)}
-                  />
-                  <p className="px-1 text-[11px] text-muted">
-                    Đã lưu {formatDateTime(item.savedAt)}
-                  </p>
-                </div>
+                <JobRowCard
+                  key={job.id}
+                  title={job.title}
+                  companyName={job.company.name}
+                  logoUrl={job.company.logoUrl}
+                  to={item.available ? `/jobs/${job.id}` : undefined}
+                  salary={item.available ? formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency) : undefined}
+                  muted={!item.available}
+                  badges={
+                    !item.available && (
+                      <span className="rounded-full bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning">
+                        Đã hết hạn hoặc ngừng tuyển
+                      </span>
+                    )
+                  }
+                  tags={
+                    item.available
+                      ? [job.location || 'Toàn quốc', EMPLOYMENT_TYPE_LABELS[job.employmentType], WORKPLACE_TYPE_LABELS[job.workplaceType]]
+                      : []
+                  }
+                  meta={
+                    <span>
+                      Đã lưu {formatRelativeDate(item.savedAt)}
+                      {item.available && job.expiresAt ? ` · Hạn nộp ${formatDate(job.expiresAt)}` : ''}
+                    </span>
+                  }
+                  actions={
+                    <>
+                      {item.available && (
+                        <Link to={`/jobs/${job.id}`}>
+                          <Button size="sm">Ứng tuyển</Button>
+                        </Link>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-danger hover:bg-danger-soft hover:text-danger"
+                        isLoading={removing}
+                        onClick={() => {
+                          setNotice(null);
+                          remove.mutate(job.id);
+                        }}
+                      >
+                        Bỏ lưu
+                      </Button>
+                    </>
+                  }
+                />
               );
             })}
           </div>
-          <Pagination page={result.page} totalPages={result.totalPages} onChange={setPage} />
-        </>
-      )}
-    </div>
+        )}
+
+        {result && result.totalElements > 0 && (
+          <TablePagination
+            page={result.page}
+            size={result.size}
+            totalElements={result.totalElements}
+            totalPages={result.totalPages}
+            onChange={setPage}
+          />
+        )}
+      </div>
+    </CandidatePanel>
   );
 }

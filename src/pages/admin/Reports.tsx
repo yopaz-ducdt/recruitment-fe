@@ -3,254 +3,285 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { Modal } from '@/components/ui/Modal';
-import { Select } from '@/components/ui/Select';
-import { Skeleton } from '@/components/ui/Skeleton';
 import { Textarea } from '@/components/ui/Textarea';
-import { Pagination } from '@/components/jobs/Pagination';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { DataTable, type DataTableColumn } from '@/components/admin/DataTable';
+import { DetailDrawer, DetailField } from '@/components/admin/DetailDrawer';
+import { StatusTabs, type StatusTab } from '@/components/admin/StatusTabs';
+import { TablePagination } from '@/components/admin/TablePagination';
+import { adminDashboardApi, adminDashboardKeys } from '@/services/adminDashboardApi';
 import { reportApi, reportKeys } from '@/services/reportApi';
-import { extractApiErrors } from '@/utils/validation';
-import { formatDateTime } from '@/utils/jobFormat';
 import type { ReportResponse, ReportStatus } from '@/types/report';
+import { formatAdminDateTime, reportStatusMeta, reportTargetLabel } from '@/utils/adminLabels';
+import { extractApiErrors } from '@/utils/validation';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 20;
 
-type StatusFilter = ReportStatus | 'ALL';
+type Outcome = 'RESOLVED' | 'DISMISSED';
 
-const STATUS_META: Record<
-  ReportStatus,
-  { label: string; variant: 'warning' | 'primary' | 'success' | 'neutral' }
-> = {
-  OPEN: { label: 'Mới', variant: 'warning' },
-  REVIEWING: { label: 'Đang xem xét', variant: 'primary' },
-  RESOLVED: { label: 'Đã xử lý', variant: 'success' },
-  DISMISSED: { label: 'Bỏ qua', variant: 'neutral' },
-};
-
-const TARGET_LABEL = {
-  JOB: 'Tin tuyển dụng',
-  COMPANY: 'Công ty',
-  USER: 'Người dùng',
-} as const;
-
-const TABS: { value: StatusFilter; label: string }[] = [
-  { value: 'ALL', label: 'Tất cả' },
-  { value: 'OPEN', label: 'Mới' },
-  { value: 'REVIEWING', label: 'Đang xem xét' },
-  { value: 'RESOLVED', label: 'Đã xử lý' },
-  { value: 'DISMISSED', label: 'Bỏ qua' },
+const OUTCOMES: { value: Outcome; title: string; description: string }[] = [
+  { value: 'RESOLVED', title: 'Đã xử lý', description: 'Báo cáo đúng, đã có biện pháp với đối tượng.' },
+  { value: 'DISMISSED', title: 'Bác bỏ', description: 'Báo cáo không có căn cứ hoặc trùng lặp.' },
 ];
+
+const isOpen = (report: ReportResponse): boolean => report.status === 'OPEN' || report.status === 'REVIEWING';
 
 export function AdminReports() {
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState<StatusFilter>('OPEN');
+  const [status, setStatus] = useState<ReportStatus | null>('OPEN');
   const [page, setPage] = useState(0);
-  const [handling, setHandling] = useState<ReportResponse | null>(null);
-  const [nextStatus, setNextStatus] = useState<'RESOLVED' | 'DISMISSED'>('RESOLVED');
+  const [selected, setSelected] = useState<ReportResponse | null>(null);
+  const [outcome, setOutcome] = useState<Outcome>('RESOLVED');
   const [note, setNote] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const query = useQuery({
-    queryKey: reportKeys.adminList({
-      status: status === 'ALL' ? null : status,
-      page,
-      size: PAGE_SIZE,
-    }),
-    queryFn: () =>
-      reportApi.adminList({
-        status: status === 'ALL' ? null : status,
-        page,
-        size: PAGE_SIZE,
-      }),
+  const listQuery = useQuery({
+    queryKey: reportKeys.adminList({ status, page, size: PAGE_SIZE }),
+    queryFn: () => reportApi.adminList({ status, page, size: PAGE_SIZE }),
     placeholderData: (previous) => previous,
   });
 
-  const handle = useMutation({
-    mutationFn: () =>
-      reportApi.handle(handling?.id as number, {
-        status: nextStatus,
-        note: note.trim() || undefined,
-      }),
-    onSuccess: async (report) => {
-      setHandling(null);
-      setNote('');
-      setActionError(null);
-      setNotice(`Đã ${report.status === 'RESOLVED' ? 'xử lý' : 'bỏ qua'} báo cáo #${report.id}.`);
-      await queryClient.invalidateQueries({ queryKey: reportKeys.all });
-    },
-    onError: (error) => setActionError(extractApiErrors(error).generalError),
+  const summaryQuery = useQuery({
+    queryKey: adminDashboardKeys.all,
+    queryFn: adminDashboardApi.get,
+    staleTime: 5 * 60_000,
   });
 
-  const openHandle = (report: ReportResponse) => {
-    setHandling(report);
-    setNextStatus('RESOLVED');
+  const handle = useMutation({
+    mutationFn: (report: ReportResponse) =>
+      reportApi.handle(report.id, { status: outcome, note: note.trim() || undefined }),
+    onSuccess: async (report) => {
+      setSelected(null);
+      setNote('');
+      setActionError(null);
+      setNotice(`Báo cáo #${report.id}: ${reportStatusMeta[report.status].label}.`);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: reportKeys.all }),
+        queryClient.invalidateQueries({ queryKey: adminDashboardKeys.all }),
+      ]);
+    },
+    onError: (error) => setActionError(extractApiErrors(error).generalError ?? 'Không xử lý được báo cáo.'),
+  });
+
+  const openReport = (report: ReportResponse) => {
+    setSelected(report);
+    setOutcome('RESOLVED');
     setNote('');
     setActionError(null);
   };
 
-  const result = query.data;
+  const tabs: StatusTab<ReportStatus>[] = [
+    { value: 'OPEN', label: 'Đang mở', count: summaryQuery.data?.openReports },
+    { value: 'REVIEWING', label: 'Đang xem xét' },
+    { value: 'RESOLVED', label: 'Đã xử lý' },
+    { value: 'DISMISSED', label: 'Đã bác bỏ' },
+    { value: null, label: 'Tất cả' },
+  ];
+
+  const columns: DataTableColumn<ReportResponse>[] = [
+    {
+      key: 'id',
+      header: 'Mã',
+      className: 'whitespace-nowrap font-semibold text-ink-strong tabular-nums',
+      cell: (report) => `#${report.id}`,
+    },
+    {
+      key: 'target',
+      header: 'Đối tượng',
+      cell: (report) => (
+        <div className="flex items-center gap-2 whitespace-nowrap">
+          <Badge variant="neutral">{reportTargetLabel[report.targetType]}</Badge>
+          <span className="text-xs text-muted tabular-nums">#{report.targetId}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'reason',
+      header: 'Lý do',
+      className: 'max-w-sm',
+      cell: (report) => (
+        <div className="min-w-0">
+          <p className="truncate font-medium">{report.reason}</p>
+          {report.details && <p className="truncate text-xs text-muted">{report.details}</p>}
+        </div>
+      ),
+    },
+    {
+      key: 'reporter',
+      header: 'Người báo cáo',
+      className: 'text-muted tabular-nums',
+      cell: (report) => `#${report.reporterId}`,
+    },
+    {
+      key: 'created',
+      header: 'Ngày gửi',
+      className: 'whitespace-nowrap text-muted tabular-nums',
+      cell: (report) => formatAdminDateTime(report.createdAt),
+    },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      cell: (report) => (
+        <Badge variant={reportStatusMeta[report.status].tone}>{reportStatusMeta[report.status].label}</Badge>
+      ),
+    },
+    {
+      key: 'action',
+      header: <span className="sr-only">Hành động</span>,
+      className: 'text-right',
+      cell: (report) =>
+        isOpen(report) ? (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={(event) => {
+              event.stopPropagation();
+              openReport(report);
+            }}
+          >
+            Xử lý
+          </Button>
+        ) : null,
+    },
+  ];
+
+  const result = listQuery.data;
 
   return (
-    <div className="space-y-6">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Quản trị</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Báo cáo vi phạm</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted">
-          Xem xét báo cáo về tin tuyển dụng, công ty và người dùng. Chỉ đánh dấu đã xử lý hoặc bỏ
-          qua; hệ thống không tự thay đổi đối tượng bị báo cáo.
-        </p>
-      </header>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="Báo cáo vi phạm"
+        description="Xem xét báo cáo về tin tuyển dụng, công ty và người dùng. Xử lý báo cáo chỉ đổi trạng thái báo cáo; muốn khóa công ty hay người dùng thì làm ở trang tương ứng."
+      />
 
       {notice && <Alert type="success" message={notice} />}
-      {actionError && !handling && <Alert type="error" message={actionError} />}
 
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {TABS.map((tab) => (
-          <button
-            key={tab.value}
-            type="button"
-            onClick={() => {
-              setStatus(tab.value);
-              setPage(0);
-            }}
-            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${
-              status === tab.value
-                ? 'border-primary bg-primary-soft text-primary'
-                : 'border-line bg-surface text-muted hover:border-primary/40 hover:text-ink'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {query.isPending ? (
-        <div className="space-y-3" aria-busy="true">
-          <Skeleton className="h-32 w-full rounded-panel" />
-          <Skeleton className="h-32 w-full rounded-panel" />
-        </div>
-      ) : query.error ? (
-        <Alert type="error" message={query.error.message} />
-      ) : !result || result.items.length === 0 ? (
-        <Card className="py-12 text-center">
-          <h2 className="text-base font-semibold text-ink-strong">Không có báo cáo phù hợp</h2>
-          <p className="mt-1 text-sm text-muted">Thử chọn trạng thái khác.</p>
-        </Card>
-      ) : (
-        <>
-          <div className="space-y-3">
-            {result.items.map((report) => {
-              const statusMeta = STATUS_META[report.status];
-              const canHandle = report.status === 'OPEN' || report.status === 'REVIEWING';
-              return (
-                <Card key={report.id} className="space-y-3">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-ink-strong">Báo cáo #{report.id}</span>
-                        <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
-                        <Badge variant="neutral">{TARGET_LABEL[report.targetType]}</Badge>
-                        <span className="text-[11px] text-muted">
-                          Đối tượng #{report.targetId}
-                        </span>
-                      </div>
-                      <p className="mt-2 text-sm font-semibold text-ink">{report.reason}</p>
-                      {report.details && (
-                        <p className="mt-1 whitespace-pre-line text-[13px] leading-6 text-muted">
-                          {report.details}
-                        </p>
-                      )}
-                      <p className="mt-2 text-[11px] text-muted">
-                        Người báo cáo #{report.reporterId} · {formatDateTime(report.createdAt)}
-                      </p>
-                      {report.adminNote && (
-                        <p className="mt-1 text-[12px] text-danger">
-                          Ghi chú xử lý: {report.adminNote}
-                        </p>
-                      )}
-                    </div>
-                    {canHandle && (
-                      <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => openHandle(report)}
-                        >
-                          Xử lý báo cáo
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-          <Pagination page={result.page} totalPages={result.totalPages} onChange={setPage} />
-        </>
-      )}
-
-      <Modal
-        open={handling !== null}
-        onClose={() => {
-          if (!handle.isPending) {
-            setHandling(null);
-            setActionError(null);
-          }
+      <StatusTabs
+        tabs={tabs}
+        value={status}
+        onChange={(next) => {
+          setStatus(next);
+          setPage(0);
         }}
-        title={`Xử lý báo cáo #${handling?.id ?? ''}`}
-        description={`${handling ? TARGET_LABEL[handling.targetType] : ''} #${handling?.targetId ?? ''}`}
+      />
+
+      <DataTable
+        columns={columns}
+        rows={result?.items}
+        rowKey={(report) => report.id}
+        loading={listQuery.isPending}
+        error={listQuery.error?.message ?? null}
+        onRetry={() => void listQuery.refetch()}
+        onRowClick={openReport}
+        selectedKey={selected?.id ?? null}
+        emptyTitle="Không có báo cáo"
+        emptyDescription="Chưa có báo cáo nào ở trạng thái này."
         footer={
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="ghost"
-              onClick={() => setHandling(null)}
-              disabled={handle.isPending}
-            >
-              Hủy
-            </Button>
-            <Button
-              variant={nextStatus === 'DISMISSED' ? 'outline' : 'primary'}
-              isLoading={handle.isPending}
-              onClick={() => handle.mutate()}
-            >
-              {nextStatus === 'RESOLVED' ? 'Đánh dấu đã xử lý' : 'Bỏ qua báo cáo'}
-            </Button>
-          </div>
+          result && (
+            <TablePagination
+              page={result.page}
+              size={result.size}
+              totalElements={result.totalElements}
+              totalPages={result.totalPages}
+              onChange={setPage}
+            />
+          )
+        }
+      />
+
+      <DetailDrawer
+        open={selected !== null}
+        onClose={() => !handle.isPending && setSelected(null)}
+        title={selected ? `Báo cáo #${selected.id}` : 'Báo cáo'}
+        subtitle={
+          selected && (
+            <span className="flex items-center gap-2">
+              <Badge variant={reportStatusMeta[selected.status].tone}>{reportStatusMeta[selected.status].label}</Badge>
+              <span>
+                {reportTargetLabel[selected.targetType]} #{selected.targetId}
+              </span>
+            </span>
+          )
+        }
+        footer={
+          selected && isOpen(selected) ? (
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setSelected(null)} disabled={handle.isPending}>
+                Hủy
+              </Button>
+              <Button
+                variant={outcome === 'DISMISSED' ? 'outline' : 'primary'}
+                isLoading={handle.isPending}
+                onClick={() => handle.mutate(selected)}
+              >
+                {outcome === 'RESOLVED' ? 'Đánh dấu đã xử lý' : 'Bác bỏ báo cáo'}
+              </Button>
+            </div>
+          ) : undefined
         }
       >
-        <div className="space-y-4">
-          {actionError && <Alert type="error" message={actionError} />}
-          {handling && (
-            <div className="rounded-panel bg-surface-muted p-3 text-[13px] leading-6 text-ink">
-              <p className="font-semibold">{handling.reason}</p>
-              {handling.details && (
-                <p className="mt-1 whitespace-pre-line text-muted">{handling.details}</p>
+        {selected && (
+          <div className="space-y-6">
+            <section className="rounded-panel bg-surface-muted p-4">
+              <p className="text-sm font-semibold text-ink-strong">{selected.reason}</p>
+              {selected.details && (
+                <p className="mt-1.5 text-[13px] leading-6 whitespace-pre-line text-muted">{selected.details}</p>
               )}
-            </div>
-          )}
-          <Select
-            label="Kết quả xử lý"
-            value={nextStatus}
-            onChange={(event) =>
-              setNextStatus(event.target.value as 'RESOLVED' | 'DISMISSED')
-            }
-            hint="Chỉ RESOLVED và DISMISSED được backend chấp nhận."
-          >
-            <option value="RESOLVED">Đã xử lý (RESOLVED)</option>
-            <option value="DISMISSED">Bỏ qua (DISMISSED)</option>
-          </Select>
-          <Textarea
-            label="Ghi chú quản trị (tùy chọn)"
-            rows={4}
-            maxLength={1000}
-            value={note}
-            placeholder="Ghi lại căn cứ xử lý..."
-            onChange={(event) => setNote(event.target.value)}
-          />
-        </div>
-      </Modal>
+            </section>
+
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <DetailField label="Người báo cáo">#{selected.reporterId}</DetailField>
+              <DetailField label="Ngày gửi">{formatAdminDateTime(selected.createdAt)}</DetailField>
+              <DetailField label="Người xử lý">{selected.reviewedBy ? `#${selected.reviewedBy}` : '—'}</DetailField>
+              <DetailField label="Ngày xử lý">{formatAdminDateTime(selected.resolvedAt)}</DetailField>
+              {selected.adminNote && (
+                <DetailField label="Ghi chú quản trị" wide>
+                  {selected.adminNote}
+                </DetailField>
+              )}
+            </dl>
+
+            {isOpen(selected) && (
+              <section className="space-y-4 border-t border-line pt-5">
+                <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">Kết quả xử lý</h3>
+                {actionError && <Alert type="error" message={actionError} />}
+                <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Kết quả xử lý">
+                  {OUTCOMES.map((option) => {
+                    const active = outcome === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setOutcome(option.value)}
+                        className={`rounded-panel border p-3 text-left transition-colors ${
+                          active ? 'border-primary bg-primary-soft' : 'border-line hover:border-primary/40'
+                        }`}
+                      >
+                        <p className={`text-sm font-semibold ${active ? 'text-primary' : 'text-ink-strong'}`}>
+                          {option.title}
+                        </p>
+                        <p className="mt-0.5 text-xs leading-5 text-muted">{option.description}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+                <Textarea
+                  label="Ghi chú (tùy chọn)"
+                  rows={3}
+                  maxLength={1000}
+                  value={note}
+                  placeholder="Ghi lại căn cứ xử lý..."
+                  onChange={(event) => setNote(event.target.value)}
+                />
+                <p className="text-xs text-muted">Người báo cáo không nhận được thông báo khi báo cáo được xử lý.</p>
+              </section>
+            )}
+          </div>
+        )}
+      </DetailDrawer>
     </div>
   );
 }

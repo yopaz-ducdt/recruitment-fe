@@ -2,17 +2,16 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/Alert';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { Pagination } from '@/components/jobs/Pagination';
+import { EmptyState } from '@/components/admin/EmptyState';
+import { TablePagination } from '@/components/admin/TablePagination';
+import { CandidatePanel } from '@/components/candidate/CandidatePanel';
 import { CompanyLogo } from '@/components/jobs/CompanyLogo';
-import { BuildingIcon } from '@/components/jobs/icons';
-import { CandidatePageHeader } from '@/components/candidate/CandidatePageHeader';
+import { LocationIcon, UsersIcon } from '@/components/jobs/icons';
 import { companyFollowApi, companyFollowKeys } from '@/services/interactionApi';
+import { formatRelativeDate } from '@/utils/jobFormat';
 import { extractApiErrors } from '@/utils/validation';
-import { formatDateTime } from '@/utils/jobFormat';
 
 const PAGE_SIZE = 10;
 
@@ -35,118 +34,115 @@ export function FollowedCompanies() {
     },
   });
 
-  const unfollowError = unfollow.error
-    ? extractApiErrors(unfollow.error).generalError
-    : null;
+  const unfollowError = unfollow.error ? extractApiErrors(unfollow.error).generalError : null;
   const result = query.data;
 
   return (
-    <div className="space-y-5">
-      <CandidatePageHeader
-        title="Công ty đang theo dõi"
-        description="Nhận thông báo khi công ty bạn quan tâm đăng tin tuyển dụng mới."
-      />
+    <CandidatePanel
+      title="Công ty đang theo dõi"
+      description="Bạn nhận thông báo khi các công ty này đăng tin mới."
+    >
+      <div className="space-y-4">
+        {notice && <Alert type="success" message={notice} />}
+        {unfollowError && <Alert type="error" message={unfollowError} />}
 
-      {notice && <Alert type="success" message={notice} />}
-      {unfollowError && <Alert type="error" message={unfollowError} />}
-
-      <div className="flex flex-wrap gap-3 text-sm font-semibold">
-        <Link to="/candidate/saved-jobs" className="text-primary hover:text-primary-strong">
-          Việc làm đã lưu →
-        </Link>
-        <Link to="/candidate/job-alerts" className="text-primary hover:text-primary-strong">
-          Job alert của tôi →
-        </Link>
-      </div>
-
-      {query.isPending ? (
-        <div className="grid gap-3 sm:grid-cols-2" aria-busy="true">
-          <Skeleton className="h-40 w-full rounded-panel" />
-          <Skeleton className="h-40 w-full rounded-panel" />
-        </div>
-      ) : query.error ? (
-        <Alert type="error" message={query.error.message} />
-      ) : !result || result.items.length === 0 ? (
-        <Card className="py-12 text-center">
-          <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
-            <BuildingIcon className="size-6" />
-          </span>
-          <h2 className="mt-3 text-base font-semibold text-ink-strong">
-            Bạn chưa theo dõi công ty nào
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            Mở một tin tuyển dụng và chọn “Theo dõi công ty” trong phần thông tin công ty.
-          </p>
-          <Link to="/jobs" className="mt-4 inline-block">
-            <Button size="sm">Khám phá việc làm</Button>
-          </Link>
-        </Card>
-      ) : (
-        <>
-          <div className="grid gap-4 lg:grid-cols-2">
+        {query.isPending ? (
+          <div className="grid gap-4 md:grid-cols-2">
+            <Skeleton className="h-44 rounded-panel" />
+            <Skeleton className="h-44 rounded-panel" />
+          </div>
+        ) : query.error ? (
+          <Alert type="error" message={query.error.message} />
+        ) : !result || result.items.length === 0 ? (
+          <EmptyState
+            title="Bạn chưa theo dõi công ty nào"
+            description="Mở một tin tuyển dụng và bấm “Theo dõi công ty” ở thẻ công ty bên phải."
+            action={
+              <Link to="/jobs">
+                <Button size="sm">Khám phá việc làm</Button>
+              </Link>
+            }
+          />
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
             {result.items.map((item) => {
-              const company = item.company;
+              const { company } = item;
               return (
-                <Card key={company.id} className="space-y-3">
-                  <div className="flex items-start gap-3">
-                    <CompanyLogo name={company.name} logoUrl={company.logoUrl} size="sm" />
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-base font-semibold text-ink-strong">{company.name}</h2>
-                        {!item.available && <Badge variant="warning">Tạm không khả dụng</Badge>}
-                      </div>
-                      <p className="mt-1 text-[12px] text-muted">
-                        {company.industry || 'Chưa cập nhật lĩnh vực'}
-                        {company.sizeRange ? ` · ${company.sizeRange}` : ''}
-                      </p>
-                      {company.address && (
-                        <p className="mt-0.5 text-[12px] text-muted">{company.address}</p>
+                <article
+                  key={company.id}
+                  className={`flex flex-col overflow-hidden rounded-panel border border-line bg-surface transition-colors hover:border-primary/60 ${
+                    item.available ? '' : 'opacity-70'
+                  }`}
+                >
+                  <div className="h-14 bg-linear-to-r from-brand-from to-brand-to" />
+                  <div className="-mt-8 flex flex-1 flex-col px-4 pb-4">
+                    <div className="w-fit rounded-panel border-2 border-surface bg-surface">
+                      <CompanyLogo name={company.name} logoUrl={company.logoUrl} size="sm" />
+                    </div>
+                    <p className="mt-2 line-clamp-2 text-[15px] font-bold text-ink-strong">{company.name}</p>
+                    <p className="truncate text-[13px] text-muted">{company.industry || 'Chưa cập nhật lĩnh vực'}</p>
+                    <ul className="mt-2 space-y-1 text-xs text-muted">
+                      {company.sizeRange && (
+                        <li className="flex items-center gap-1.5">
+                          <UsersIcon className="size-3.5" /> {company.sizeRange} nhân viên
+                        </li>
                       )}
+                      {company.address && (
+                        <li className="flex items-center gap-1.5">
+                          <LocationIcon className="size-3.5 shrink-0" /> <span className="truncate">{company.address}</span>
+                        </li>
+                      )}
+                    </ul>
+                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                      {item.available ? (
+                        <span className="rounded-full bg-primary-soft px-2.5 py-1 font-semibold text-primary tabular-nums">
+                          {item.openJobCount} việc đang tuyển
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-warning-soft px-2.5 py-1 font-semibold text-warning">
+                          Tạm ngừng hoạt động
+                        </span>
+                      )}
+                      <span className="text-muted">Theo dõi {formatRelativeDate(item.followedAt)}</span>
+                    </div>
+                    <div className="mt-auto flex flex-wrap gap-2 pt-4">
+                      {item.available && item.openJobCount > 0 && (
+                        <Link to={`/jobs?q=${encodeURIComponent(company.name)}`}>
+                          <Button size="sm" variant="outline">
+                            Xem việc đang tuyển
+                          </Button>
+                        </Link>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-danger hover:bg-danger-soft hover:text-danger"
+                        isLoading={unfollow.isPending && unfollow.variables === company.id}
+                        onClick={() => {
+                          setNotice(null);
+                          unfollow.mutate(company.id);
+                        }}
+                      >
+                        Bỏ theo dõi
+                      </Button>
                     </div>
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-3 text-[12px] text-muted">
-                    <span>
-                      <span className="font-semibold text-primary tabular-nums">
-                        {item.openJobCount}
-                      </span>{' '}
-                      tin đang tuyển
-                    </span>
-                    <span>Theo dõi từ {formatDateTime(item.followedAt)}</span>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    {item.available && item.openJobCount > 0 && (
-                      <Link to={`/jobs?keyword=${encodeURIComponent(company.name)}`}>
-                        <Button size="sm" variant="outline">
-                          Xem tin tuyển dụng
-                        </Button>
-                      </Link>
-                    )}
-                    {company.website && (
-                      <a href={company.website} target="_blank" rel="noopener noreferrer">
-                        <Button size="sm" variant="ghost">
-                          Website
-                        </Button>
-                      </a>
-                    )}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="text-danger hover:bg-danger-soft"
-                      isLoading={unfollow.isPending && unfollow.variables === company.id}
-                      onClick={() => unfollow.mutate(company.id)}
-                    >
-                      Bỏ theo dõi
-                    </Button>
-                  </div>
-                </Card>
+                </article>
               );
             })}
           </div>
-          <Pagination page={result.page} totalPages={result.totalPages} onChange={setPage} />
-        </>
-      )}
-    </div>
+        )}
+
+        {result && result.totalElements > 0 && (
+          <TablePagination
+            page={result.page}
+            size={result.size}
+            totalElements={result.totalElements}
+            totalPages={result.totalPages}
+            onChange={setPage}
+          />
+        )}
+      </div>
+    </CandidatePanel>
   );
 }

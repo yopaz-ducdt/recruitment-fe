@@ -3,193 +3,238 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
+import { Modal } from '@/components/ui/Modal';
 import { Textarea } from '@/components/ui/Textarea';
-import { Spinner } from '@/components/ui/Spinner';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { DataTable, type DataTableColumn } from '@/components/admin/DataTable';
+import { StatusTabs, type StatusTab } from '@/components/admin/StatusTabs';
+import { TablePagination } from '@/components/admin/TablePagination';
+import { useRecruiterProfile } from '@/hooks/useRecruiterProfile';
 import { foundationApi, foundationKeys } from '@/services/foundationApi';
-import type { JoinRequestStatus } from '@/types/foundation';
+import type { CompanyJoinRequestResponse, JoinRequestStatus } from '@/types/foundation';
+import { formatAdminDateTime, joinRequestStatusMeta } from '@/utils/adminLabels';
 import { extractApiErrors } from '@/utils/validation';
 
-type StatusFilter = JoinRequestStatus | 'ALL';
-
-const statusVariant: Record<JoinRequestStatus, 'warning' | 'success' | 'danger' | 'neutral'> = {
-  PENDING: 'warning',
-  APPROVED: 'success',
-  REJECTED: 'danger',
-  CANCELLED: 'neutral',
-};
-
-const statusLabel: Record<JoinRequestStatus, string> = {
-  PENDING: 'Chờ duyệt',
-  APPROVED: 'Đã chấp nhận',
-  REJECTED: 'Bị từ chối',
-  CANCELLED: 'Đã huỷ',
-};
+const PAGE_SIZE = 20;
 
 export function CompanyJoinRequests() {
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState<StatusFilter>('PENDING');
-  const [rejectingId, setRejectingId] = useState<number | null>(null);
+  const { canManageCompany, query: profileQuery } = useRecruiterProfile();
+  const [status, setStatus] = useState<JoinRequestStatus | null>('PENDING');
+  const [page, setPage] = useState(0);
+  const [rejecting, setRejecting] = useState<CompanyJoinRequestResponse | null>(null);
   const [reason, setReason] = useState('');
+  const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  const filter = status ?? 'ALL';
   const requestsQuery = useQuery({
-    queryKey: foundationKeys.companyJoinRequests(status),
-    queryFn: () => foundationApi.getCompanyJoinRequests(status),
+    queryKey: [...foundationKeys.companyJoinRequests(filter), page],
+    queryFn: () => foundationApi.getCompanyJoinRequests(filter, page, PAGE_SIZE),
+    enabled: canManageCompany,
+    placeholderData: (previous) => previous,
   });
 
-  const invalidate = async () => {
-    await queryClient.invalidateQueries({ queryKey: ['foundation', 'company-join-requests'] });
-  };
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['foundation', 'company-join-requests'] });
+  const fail = (error: unknown) => setActionError(extractApiErrors(error).generalError ?? 'Thao tác không thành công.');
 
   const approve = useMutation({
     mutationFn: (id: number) => foundationApi.approveJoinRequest(id),
-    onSuccess: async () => {
+    onSuccess: async (request) => {
       setActionError(null);
+      setNotice(`Đã duyệt ${request.requester.fullName} vào công ty.`);
       await invalidate();
     },
-    onError: (error) => setActionError(extractApiErrors(error).generalError),
+    onError: fail,
   });
 
   const reject = useMutation({
-    mutationFn: ({ id, note }: { id: number; note: string }) =>
-      foundationApi.rejectJoinRequest(id, { reason: note }),
-    onSuccess: async () => {
-      setRejectingId(null);
+    mutationFn: ({ id, note }: { id: number; note: string }) => foundationApi.rejectJoinRequest(id, { reason: note }),
+    onSuccess: async (request) => {
+      setRejecting(null);
       setReason('');
       setActionError(null);
+      setNotice(`Đã từ chối yêu cầu của ${request.requester.fullName}.`);
       await invalidate();
     },
-    onError: (error) => setActionError(extractApiErrors(error).generalError),
+    onError: (error) => {
+      setRejecting(null);
+      fail(error);
+    },
   });
 
-  const requests = requestsQuery.data?.items ?? [];
+  if (!profileQuery.isPending && !canManageCompany) {
+    return (
+      <div className="space-y-5">
+        <AdminPageHeader title="Yêu cầu tham gia" />
+        <Alert type="info" message="Chỉ chủ sở hữu hoặc quản trị công ty mới xử lý được yêu cầu tham gia." />
+      </div>
+    );
+  }
+
+  const tabs: StatusTab<JoinRequestStatus>[] = [
+    { value: 'PENDING', label: 'Chờ duyệt' },
+    { value: 'APPROVED', label: 'Đã duyệt' },
+    { value: 'REJECTED', label: 'Đã từ chối' },
+    { value: 'CANCELLED', label: 'Đã hủy' },
+    { value: null, label: 'Tất cả' },
+  ];
+
+  const columns: DataTableColumn<CompanyJoinRequestResponse>[] = [
+    {
+      key: 'requester',
+      header: 'Người xin tham gia',
+      cell: (request) => (
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary uppercase">
+            {request.requester.fullName.charAt(0)}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-ink-strong">{request.requester.fullName}</p>
+            <p className="truncate text-xs text-muted">
+              {request.requester.jobTitle || 'Chưa có chức vụ'} · {request.requester.email}
+            </p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'message',
+      header: 'Lời nhắn',
+      className: 'max-w-xs',
+      cell: (request) =>
+        request.message ? (
+          <p className="line-clamp-2 text-[13px] text-ink" title={request.message}>
+            {request.message}
+          </p>
+        ) : (
+          <span className="text-muted">—</span>
+        ),
+    },
+    {
+      key: 'created',
+      header: 'Ngày gửi',
+      className: 'whitespace-nowrap text-muted tabular-nums',
+      cell: (request) => formatAdminDateTime(request.createdAt),
+    },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      cell: (request) => (
+        <div>
+          <Badge variant={joinRequestStatusMeta[request.status].tone}>{joinRequestStatusMeta[request.status].label}</Badge>
+          {request.reviewedBy && (
+            <p className="mt-1 text-[11px] text-muted">bởi {request.reviewedBy.fullName}</p>
+          )}
+          {request.reviewNote && <p className="mt-0.5 text-[11px] text-danger">{request.reviewNote}</p>}
+        </div>
+      ),
+    },
+    {
+      key: 'actions',
+      header: <span className="sr-only">Hành động</span>,
+      className: 'text-right',
+      cell: (request) =>
+        request.status === 'PENDING' ? (
+          <div className="flex justify-end gap-1.5">
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-danger hover:bg-danger-soft hover:text-danger"
+              onClick={() => {
+                setReason('');
+                setActionError(null);
+                setRejecting(request);
+              }}
+            >
+              Từ chối
+            </Button>
+            <Button
+              size="sm"
+              isLoading={approve.isPending && approve.variables === request.id}
+              onClick={() => {
+                setNotice(null);
+                approve.mutate(request.id);
+              }}
+            >
+              Duyệt
+            </Button>
+          </div>
+        ) : null,
+    },
+  ];
+
+  const result = requestsQuery.data;
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-            Quản lý công ty
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Yêu cầu gia nhập</h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted">
-            Chỉ chủ sở hữu hoặc quản trị viên công ty mới xử lý được yêu cầu gia nhập.
-          </p>
-        </div>
-        <label className="grid gap-1.5 text-sm font-medium text-ink">
-          Trạng thái
-          <select
-            value={status}
-            onChange={(event) => setStatus(event.currentTarget.value as StatusFilter)}
-            className="h-11 min-w-44 rounded-control border border-line bg-surface px-3.5 text-sm text-ink shadow-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/10"
-          >
-            <option value="PENDING">Chờ duyệt</option>
-            <option value="APPROVED">Đã chấp nhận</option>
-            <option value="REJECTED">Bị từ chối</option>
-            <option value="CANCELLED">Đã huỷ</option>
-            <option value="ALL">Tất cả</option>
-          </select>
-        </label>
-      </header>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="Yêu cầu tham gia"
+        description="Đồng nghiệp xin vào công ty. Người được duyệt trở thành thành viên, chỉ quản lý tin do chính họ đăng."
+      />
 
+      {notice && <Alert type="success" message={notice} />}
       {actionError && <Alert type="error" message={actionError} />}
 
-      {requestsQuery.isPending ? (
-        <div className="flex min-h-48 items-center justify-center gap-3 text-sm text-muted">
-          <Spinner /> Đang tải yêu cầu...
-        </div>
-      ) : requestsQuery.error ? (
-        <Alert type="error" message={requestsQuery.error.message} />
-      ) : requests.length === 0 ? (
-        <Card className="py-12 text-center">
-          <h2 className="font-semibold text-ink">Không có yêu cầu nào</h2>
-          <p className="mt-2 text-sm text-muted">Thử chọn trạng thái khác.</p>
-        </Card>
-      ) : (
-        <div className="grid gap-4">
-          {requests.map((request) => (
-            <Card key={request.id} className="grid gap-4 lg:grid-cols-[1fr_auto]">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-ink">{request.requester.fullName}</span>
-                  <Badge variant={statusVariant[request.status]}>
-                    {statusLabel[request.status]}
-                  </Badge>
-                </div>
-                <div className="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
-                  <p><span className="text-muted">Email: </span>{request.requester.email}</p>
-                  <p><span className="text-muted">Chức danh: </span>{request.requester.jobTitle || '—'}</p>
-                  <p><span className="text-muted">SĐT: </span>{request.requester.phone || '—'}</p>
-                  <p><span className="text-muted">Gửi lúc: </span>{new Date(request.createdAt).toLocaleString('vi-VN')}</p>
-                </div>
-                {request.message && (
-                  <p className="mt-3 rounded-panel bg-surface-muted p-3 text-sm leading-6 text-ink">
-                    {request.message}
-                  </p>
-                )}
-                {request.reviewNote && (
-                  <p className="mt-2 text-xs text-danger">Lý do từ chối: {request.reviewNote}</p>
-                )}
-                {request.reviewedBy && request.reviewedAt && (
-                  <p className="mt-2 text-xs text-muted">
-                    Xử lý bởi {request.reviewedBy.fullName} • {new Date(request.reviewedAt).toLocaleString('vi-VN')}
-                  </p>
-                )}
-              </div>
+      <StatusTabs
+        tabs={tabs}
+        value={status}
+        onChange={(next) => {
+          setStatus(next);
+          setPage(0);
+        }}
+      />
 
-              {request.status === 'PENDING' && (
-                <div className="flex flex-col gap-2">
-                  <Button
-                    size="sm"
-                    onClick={() => approve.mutate(request.id)}
-                    isLoading={approve.isPending && approve.variables === request.id}
-                  >
-                    Chấp nhận
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setRejectingId(request.id);
-                      setReason('');
-                      setActionError(null);
-                    }}
-                  >
-                    Từ chối
-                  </Button>
-                </div>
-              )}
+      <DataTable
+        columns={columns}
+        rows={result?.items}
+        rowKey={(request) => request.id}
+        loading={requestsQuery.isPending}
+        error={requestsQuery.error?.message ?? null}
+        onRetry={() => void requestsQuery.refetch()}
+        emptyTitle="Không có yêu cầu nào"
+        emptyDescription="Chưa có yêu cầu ở trạng thái này."
+        footer={
+          result && (
+            <TablePagination
+              page={result.page}
+              size={result.size}
+              totalElements={result.totalElements}
+              totalPages={result.totalPages}
+              onChange={setPage}
+            />
+          )
+        }
+      />
 
-              {rejectingId === request.id && (
-                <div className="lg:col-span-2">
-                  <Textarea
-                    label="Lý do từ chối"
-                    maxLength={500}
-                    rows={2}
-                    value={reason}
-                    onChange={(event) => setReason(event.target.value)}
-                    placeholder="Có thể bỏ trống."
-                  />
-                  <div className="mt-2 flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="danger"
-                      onClick={() => reject.mutate({ id: request.id, note: reason.trim() })}
-                      isLoading={reject.isPending}
-                    >
-                      Xác nhận từ chối
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setRejectingId(null)}>
-                      Huỷ
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </Card>
-          ))}
-        </div>
-      )}
+      <Modal
+        open={rejecting !== null}
+        onClose={() => !reject.isPending && setRejecting(null)}
+        title="Từ chối yêu cầu"
+        description={rejecting ? `${rejecting.requester.fullName} sẽ thấy lý do nếu bạn nhập.` : undefined}
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setRejecting(null)} disabled={reject.isPending}>
+              Hủy
+            </Button>
+            <Button
+              variant="danger"
+              isLoading={reject.isPending}
+              onClick={() => rejecting && reject.mutate({ id: rejecting.id, note: reason.trim() })}
+            >
+              Từ chối
+            </Button>
+          </div>
+        }
+      >
+        <Textarea
+          label="Lý do (tùy chọn)"
+          rows={3}
+          maxLength={500}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+        />
+      </Modal>
     </div>
   );
 }

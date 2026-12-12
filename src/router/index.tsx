@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { AuthLayout } from '@/layouts/AuthLayout';
 import { CandidateLayout } from '@/layouts/CandidateLayout';
+import { CandidateAccountLayout } from '@/layouts/CandidateAccountLayout';
 import { RecruiterLayout } from '@/layouts/RecruiterLayout';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { ProtectedRoute } from '@/components/common/ProtectedRoute';
@@ -48,6 +49,7 @@ import { AdminAuditLogs } from '@/pages/admin/AuditLogs';
 import { AdminSystemSettings } from '@/pages/admin/SystemSettings';
 import { AdminModelVersions } from '@/pages/admin/ModelVersions';
 import { AdminAiJobs } from '@/pages/admin/AiJobs';
+import { AdminEvaluation } from '@/pages/admin/Evaluation';
 
 // Shared notifications
 import { NotificationCenter } from '@/pages/notifications/NotificationCenter';
@@ -87,17 +89,22 @@ export const router = createBrowserRouter([
           {
             element: <RoleRoute allowedRoles={['CANDIDATE']} />,
             children: [
-              { path: '/candidate/profile', element: <CandidateProfile /> },
-              { path: '/candidate/preferences', element: <CandidatePreferences /> },
-              { path: '/candidate/notifications', element: <NotificationSettings /> },
-              { path: '/candidate/notification-center', element: <NotificationCenter /> },
-              { path: '/candidate/resumes', element: <Resumes /> },
-              { path: '/candidate/applications', element: <CandidateApplications /> },
-              { path: '/candidate/recommendations', element: <CandidateRecommendations /> },
-              { path: '/candidate/saved-jobs', element: <SavedJobs /> },
-              { path: '/candidate/followed-companies', element: <FollowedCompanies /> },
-              { path: '/candidate/job-alerts', element: <JobAlerts /> },
-              { path: '/candidate/account', element: <Account /> },
+              {
+                element: <CandidateAccountLayout />,
+                children: [
+                  { path: '/candidate/profile', element: <CandidateProfile /> },
+                  { path: '/candidate/preferences', element: <CandidatePreferences /> },
+                  { path: '/candidate/notifications', element: <NotificationSettings /> },
+                  { path: '/candidate/notification-center', element: <NotificationCenter /> },
+                  { path: '/candidate/resumes', element: <Resumes /> },
+                  { path: '/candidate/applications', element: <CandidateApplications /> },
+                  { path: '/candidate/recommendations', element: <CandidateRecommendations /> },
+                  { path: '/candidate/saved-jobs', element: <SavedJobs /> },
+                  { path: '/candidate/followed-companies', element: <FollowedCompanies /> },
+                  { path: '/candidate/job-alerts', element: <JobAlerts /> },
+                  { path: '/candidate/account', element: <Account /> },
+                ],
+              },
             ],
           },
         ],
@@ -153,6 +160,7 @@ export const router = createBrowserRouter([
               { path: '/admin/audit-logs', element: <AdminAuditLogs /> },
               { path: '/admin/settings', element: <AdminSystemSettings /> },
               { path: '/admin/model-versions', element: <AdminModelVersions /> },
+              { path: '/admin/evaluation', element: <AdminEvaluation /> },
               { path: '/admin/ai-jobs', element: <AdminAiJobs /> },
               { path: '/admin/notifications', element: <NotificationSettings /> },
               { path: '/admin/notification-center', element: <NotificationCenter /> },

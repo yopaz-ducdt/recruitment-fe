@@ -37,6 +37,10 @@ const menuLinkClass = ({ isActive }: { isActive: boolean }) =>
       : 'text-ink hover:bg-surface-muted'
   }`;
 
+// Matches the small Button style so guest links line up with the logged-in actions.
+const authLinkBaseClass =
+  'h-8 items-center justify-center rounded-control px-3 text-xs font-semibold leading-none tracking-[0.15px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+
 function MenuIcon() {
   return (
     <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="size-5">
@@ -63,11 +67,12 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   onLogout,
 }) => {
   const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const menuOpen = menuOpenPath === pathname;
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
 
   const unreadQuery = useQuery({
     queryKey: notificationKeys.unreadCount(),
@@ -105,9 +110,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
       <div className="relative">
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8">
           <Link to={homeTo} className="flex shrink-0 items-center gap-2.5">
-            <span className="flex size-8 items-center justify-center rounded-control bg-primary text-base font-bold text-white shadow-xs">
-              D
-            </span>
+            <img src="/logo-icon.png" alt="" className="size-8 shrink-0" />
             <span className="text-lg font-bold whitespace-nowrap text-ink">{brandLabel}</span>
           </Link>
 
@@ -131,25 +134,46 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                 </span>
               </div>
             )}
-            <Link
-              to={notificationPath}
-              aria-label={
-                unreadCount > 0
-                  ? `Trung tâm thông báo, ${unreadCount} thông báo chưa đọc`
-                  : 'Trung tâm thông báo'
-              }
-              className="relative flex size-9 items-center justify-center rounded-control border border-line text-ink transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary"
-            >
-              <BellIcon className="size-5" />
-              {unreadCount > 0 && (
-                <span className="absolute -right-1.5 -top-1.5 min-w-5 rounded-full bg-danger px-1 text-center text-[10px] font-bold leading-5 text-white tabular-nums">
-                  {unreadCount > 99 ? '99+' : unreadCount}
-                </span>
-              )}
-            </Link>
-            <Button variant="outline" size="sm" className="whitespace-nowrap" onClick={onLogout}>
-              Đăng xuất
-            </Button>
+            {user && (
+              <>
+                <Link
+                  to={notificationPath}
+                  aria-label={
+                    unreadCount > 0
+                      ? `Trung tâm thông báo, ${unreadCount} thông báo chưa đọc`
+                      : 'Trung tâm thông báo'
+                  }
+                  className="relative flex size-9 items-center justify-center rounded-control border border-line text-ink transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary"
+                >
+                  <BellIcon className="size-5" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -right-1.5 -top-1.5 min-w-5 rounded-full bg-danger px-1 text-center text-[10px] font-bold leading-5 text-white tabular-nums">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
+                </Link>
+                <Button variant="outline" size="sm" className="whitespace-nowrap" onClick={onLogout}>
+                  Đăng xuất
+                </Button>
+              </>
+            )}
+            {!user && !isLoading && (
+              <>
+                <Link
+                  to="/login"
+                  state={{ from: location }}
+                  className={`${authLinkBaseClass} inline-flex border border-primary bg-surface text-primary hover:bg-primary-soft`}
+                >
+                  Đăng nhập
+                </Link>
+                <Link
+                  to="/register"
+                  className={`${authLinkBaseClass} hidden bg-primary text-white shadow-sm hover:bg-primary-hover sm:inline-flex`}
+                >
+                  Đăng ký
+                </Link>
+              </>
+            )}
             <button
               ref={buttonRef}
               type="button"

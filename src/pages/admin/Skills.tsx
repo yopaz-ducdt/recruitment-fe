@@ -1,128 +1,121 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/Alert';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
-import { Spinner } from '@/components/ui/Spinner';
+import { Modal } from '@/components/ui/Modal';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { DataTable, type DataTableColumn } from '@/components/admin/DataTable';
+import { SearchIcon } from '@/components/admin/AdminIcons';
 import { foundationApi, foundationKeys } from '@/services/foundationApi';
 import type { SkillRequest, SkillResponse } from '@/types/foundation';
 import { extractApiErrors } from '@/utils/validation';
 
-function SkillForm({
-  current,
-  isPending,
-  onCancel,
-  onSubmit,
+const LIMIT = 50;
+
+function AliasCell({
+  skill,
+  adding,
+  onAdd,
+  onRemove,
 }: {
-  current: SkillResponse | null;
-  isPending: boolean;
-  onCancel: () => void;
-  onSubmit: (payload: SkillRequest) => void;
+  skill: SkillResponse;
+  adding: boolean;
+  onAdd: (alias: string) => Promise<unknown>;
+  onRemove: (aliasId: number) => void;
 }) {
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const [value, setValue] = useState('');
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    onSubmit({
-      name: String(formData.get('name') ?? '').trim(),
-      category: String(formData.get('category') ?? '').trim(),
-    });
+    const alias = value.trim();
+    if (!alias) return;
+    void onAdd(alias).then(() => setValue(''));
   };
 
   return (
-    <Card>
-      <h2 className="text-lg font-semibold text-ink">
-        {current ? 'Sửa kỹ năng' : 'Thêm kỹ năng'}
-      </h2>
-      <p className="mt-1 text-sm text-muted">
-        Tên kỹ năng được chuẩn hoá trên server nên không phân biệt hoa thường.
-      </p>
-      <form
-        key={current?.id ?? 'new'}
-        className="mt-5 space-y-4"
-        onSubmit={handleSubmit}
-      >
-        <Input
-          name="name"
-          label="Tên kỹ năng"
-          required
-          maxLength={120}
-          defaultValue={current?.name ?? ''}
-          placeholder="e.g. Product Analytics"
+    <div className="flex flex-wrap items-center gap-1.5">
+      {skill.aliases.map((alias) => (
+        <span
+          key={alias.id}
+          className="inline-flex items-center gap-1 rounded-full bg-surface-muted py-0.5 pr-1 pl-2.5 text-xs font-medium text-ink"
+        >
+          {alias.alias}
+          <button
+            type="button"
+            aria-label={`Xóa tên gọi ${alias.alias}`}
+            onClick={() => onRemove(alias.id)}
+            className="flex size-4 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
+          >
+            ×
+          </button>
+        </span>
+      ))}
+      <form onSubmit={submit} className="inline-flex">
+        <input
+          value={value}
+          maxLength={150}
+          disabled={adding}
+          onChange={(event) => setValue(event.target.value)}
+          placeholder="+ Thêm tên gọi"
+          aria-label={`Thêm tên gọi khác cho ${skill.name}`}
+          className="h-6 w-28 rounded-full border border-dashed border-line bg-transparent px-2.5 text-xs text-ink outline-none placeholder:text-muted focus:w-40 focus:border-primary focus:border-solid"
         />
-        <Input
-          name="category"
-          label="Nhóm kỹ năng"
-          maxLength={80}
-          defaultValue={current?.category ?? ''}
-          placeholder="e.g. Data"
-        />
-        <div className="flex gap-2">
-          <Button type="submit" isLoading={isPending}>
-            {current ? 'Lưu thay đổi' : 'Tạo kỹ năng'}
-          </Button>
-          {current && (
-            <Button type="button" variant="outline" onClick={onCancel}>
-              Huỷ
-            </Button>
-          )}
-        </div>
       </form>
-    </Card>
+    </div>
   );
 }
 
 export function Skills() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
-  const [selected, setSelected] = useState<SkillResponse | null>(null);
-  const [aliasSkill, setAliasSkill] = useState<SkillResponse | null>(null);
+  const [editing, setEditing] = useState<SkillResponse | 'new' | null>(null);
+  const [deleting, setDeleting] = useState<SkillResponse | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const skillsQuery = useQuery({
     queryKey: foundationKeys.skillSearch(search),
-    queryFn: () => foundationApi.getSkills(search, 50),
+    queryFn: () => foundationApi.getSkills(search, LIMIT),
+    placeholderData: (previous) => previous,
   });
 
-  const invalidate = async () => {
-    await queryClient.invalidateQueries({ queryKey: foundationKeys.skills() });
-  };
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: foundationKeys.skills() });
+  const fail = (error: unknown) => setActionError(extractApiErrors(error).generalError ?? 'Thao tác không thành công.');
 
   const saveSkill = useMutation({
     mutationFn: ({ id, payload }: { id?: number; payload: SkillRequest }) =>
       id ? foundationApi.updateSkill(id, payload) : foundationApi.createSkill(payload),
-    onSuccess: async () => {
-      setSelected(null);
+    onSuccess: async (skill) => {
+      setEditing(null);
       setActionError(null);
-      setNotice('Đã lưu kỹ năng.');
+      setNotice(`Đã lưu kỹ năng "${skill.name}".`);
       await invalidate();
     },
-    onError: (error) => setActionError(extractApiErrors(error).generalError),
+    onError: fail,
   });
 
   const deleteSkill = useMutation({
     mutationFn: (id: number) => foundationApi.deleteSkill(id),
     onSuccess: async () => {
-      setSelected(null);
+      setNotice(`Đã xóa kỹ năng "${deleting?.name ?? ''}".`);
+      setDeleting(null);
       setActionError(null);
-      setNotice('Đã xóa kỹ năng.');
       await invalidate();
     },
-    onError: (error) => setActionError(extractApiErrors(error).generalError),
+    onError: (error) => {
+      setDeleting(null);
+      fail(error);
+    },
   });
 
   const addAlias = useMutation({
-    mutationFn: ({ id, alias }: { id: number; alias: string }) =>
-      foundationApi.addSkillAlias(id, { alias }),
+    mutationFn: ({ id, alias }: { id: number; alias: string }) => foundationApi.addSkillAlias(id, { alias }),
     onSuccess: async () => {
-      setAliasSkill(null);
       setActionError(null);
-      setNotice('Đã thêm bí danh.');
       await invalidate();
     },
-    onError: (error) => setActionError(extractApiErrors(error).generalError),
+    onError: fail,
   });
 
   const deleteAlias = useMutation({
@@ -130,148 +123,180 @@ export function Skills() {
       foundationApi.deleteSkillAlias(skillId, aliasId),
     onSuccess: async () => {
       setActionError(null);
-      setNotice('Đã xóa bí danh.');
       await invalidate();
     },
-    onError: (error) => setActionError(extractApiErrors(error).generalError),
+    onError: fail,
   });
 
+  const handleSave = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    saveSkill.mutate({
+      id: editing && editing !== 'new' ? editing.id : undefined,
+      payload: {
+        name: String(formData.get('name') ?? '').trim(),
+        category: String(formData.get('category') ?? '').trim(),
+      },
+    });
+  };
+
+  const columns: DataTableColumn<SkillResponse>[] = [
+    {
+      key: 'name',
+      header: 'Kỹ năng',
+      className: 'whitespace-nowrap font-semibold text-ink-strong',
+      cell: (skill) => skill.name,
+    },
+    {
+      key: 'category',
+      header: 'Nhóm',
+      className: 'whitespace-nowrap text-muted',
+      cell: (skill) => skill.category || '—',
+    },
+    {
+      key: 'aliases',
+      header: 'Tên gọi khác',
+      className: 'min-w-72',
+      cell: (skill) => (
+        <AliasCell
+          skill={skill}
+          adding={addAlias.isPending && addAlias.variables?.id === skill.id}
+          onAdd={(alias) => addAlias.mutateAsync({ id: skill.id, alias })}
+          onRemove={(aliasId) => deleteAlias.mutate({ skillId: skill.id, aliasId })}
+        />
+      ),
+    },
+    {
+      key: 'actions',
+      header: <span className="sr-only">Hành động</span>,
+      className: 'text-right',
+      cell: (skill) => (
+        <div className="flex justify-end gap-1">
+          <Button size="sm" variant="ghost" onClick={() => setEditing(skill)}>
+            Sửa
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="hover:bg-danger-soft hover:text-danger"
+            onClick={() => setDeleting(skill)}
+          >
+            Xóa
+          </Button>
+        </div>
+      ),
+    },
+  ];
+
   const skills = skillsQuery.data ?? [];
+  const current = editing && editing !== 'new' ? editing : null;
 
   return (
-    <div className="space-y-6">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Dữ liệu nền</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Từ điển kỹ năng</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted">
-          Giữ tên kỹ năng và bí danh nhất quán để tìm kiếm và matching chính xác.
-        </p>
-      </header>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="Từ điển kỹ năng"
+        description="Tên kỹ năng và tên gọi khác giúp AI nhận ra kỹ năng trong CV và tin tuyển dụng, ví dụ “ReactJS” được hiểu là “React”."
+        actions={
+          <Button
+            onClick={() => {
+              setActionError(null);
+              setEditing('new');
+            }}
+          >
+            + Thêm kỹ năng
+          </Button>
+        }
+      />
 
       {actionError && <Alert type="error" message={actionError} />}
       {notice && <Alert type="success" message={notice} />}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[0.8fr_1.2fr]">
-        <SkillForm
-          current={selected}
-          isPending={saveSkill.isPending}
-          onCancel={() => setSelected(null)}
-          onSubmit={(payload) => saveSkill.mutate({ id: selected?.id, payload })}
-        />
-
-        <Card padding="none" className="overflow-hidden">
-          <div className="space-y-4 border-b border-line p-5">
-            <div>
-              <h2 className="font-semibold text-ink">Thư viện kỹ năng</h2>
-              <p className="mt-1 text-xs text-muted">
-                Tìm theo tên, bí danh hoặc nhóm. Hiển thị tối đa 50 kỹ năng; nhập từ khóa để thu
-                hẹp kết quả.
-              </p>
-            </div>
-            <Input
-              label="Tìm kỹ năng"
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.currentTarget.value)}
-              placeholder="Nhập tên kỹ năng"
-            />
+      <DataTable
+        columns={columns}
+        rows={skills}
+        rowKey={(skill) => skill.id}
+        loading={skillsQuery.isPending}
+        error={skillsQuery.error?.message ?? null}
+        onRetry={() => void skillsQuery.refetch()}
+        emptyTitle="Không tìm thấy kỹ năng"
+        emptyDescription="Thử từ khóa khác hoặc thêm kỹ năng mới."
+        toolbar={
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="relative block w-full max-w-sm">
+              <span className="sr-only">Tìm kỹ năng</span>
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+              <input
+                type="search"
+                placeholder="Tìm theo tên, tên gọi khác hoặc nhóm"
+                value={search}
+                onChange={(event) => setSearch(event.currentTarget.value)}
+                className="h-9 w-full rounded-control border border-line bg-surface pr-3 pl-9 text-sm text-ink outline-none placeholder:text-muted-light focus:border-primary focus:ring-4 focus:ring-primary/10"
+              />
+            </label>
+            <p className="text-xs text-muted">
+              Hiện tối đa {LIMIT} kỹ năng{skills.length >= LIMIT ? ', nhập từ khóa để thu hẹp' : ''}.
+            </p>
           </div>
+        }
+      />
 
-          {skillsQuery.isPending ? (
-            <div className="flex items-center justify-center gap-3 p-8 text-sm text-muted">
-              <Spinner /> Đang tải...
-            </div>
-          ) : skillsQuery.error ? (
-            <Alert type="error" message={skillsQuery.error.message} className="m-5" />
-          ) : skills.length === 0 ? (
-            <p className="p-8 text-center text-sm text-muted">Không tìm thấy kỹ năng phù hợp.</p>
-          ) : (
-            <ul className="divide-y divide-line">
-              {skills.map((skill) => (
-                <li key={skill.id} className="p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="font-semibold text-ink">{skill.name}</p>
-                      <p className="mt-1 text-sm text-muted">{skill.category || '—'}</p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <Button variant="outline" size="sm" onClick={() => setAliasSkill(skill)}>
-                        Thêm bí danh
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => setSelected(skill)}>
-                        Sửa
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => deleteSkill.mutate(skill.id)}
-                        isLoading={deleteSkill.isPending && deleteSkill.variables === skill.id}
-                      >
-                        Xóa
-                      </Button>
-                    </div>
-                  </div>
+      <Modal
+        open={editing !== null}
+        onClose={() => !saveSkill.isPending && setEditing(null)}
+        title={current ? 'Sửa kỹ năng' : 'Thêm kỹ năng'}
+        description="Tên kỹ năng không phân biệt hoa thường và không được trùng."
+      >
+        <form key={current?.id ?? 'new'} id="skill-form" onSubmit={handleSave} className="space-y-4">
+          <Input
+            name="name"
+            label="Tên kỹ năng"
+            required
+            maxLength={120}
+            defaultValue={current?.name ?? ''}
+            placeholder="VD: Spring Boot"
+          />
+          <Input
+            name="category"
+            label="Nhóm"
+            maxLength={80}
+            defaultValue={current?.category ?? ''}
+            placeholder="VD: Backend"
+          />
+          <div className="flex justify-end gap-2 pt-1">
+            <Button type="button" variant="ghost" onClick={() => setEditing(null)} disabled={saveSkill.isPending}>
+              Hủy
+            </Button>
+            <Button type="submit" isLoading={saveSkill.isPending}>
+              {current ? 'Lưu thay đổi' : 'Tạo kỹ năng'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {skill.aliases.length ? (
-                      skill.aliases.map((alias) => (
-                        <span key={alias.id} className="inline-flex items-center gap-1">
-                          <Badge>{alias.alias}</Badge>
-                          <button
-                            type="button"
-                            aria-label={`Xóa bí danh ${alias.alias}`}
-                            onClick={() =>
-                              deleteAlias.mutate({ skillId: skill.id, aliasId: alias.id })
-                            }
-                            className="text-xs text-muted hover:text-danger"
-                          >
-                            ×
-                          </button>
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-xs text-muted">Chưa có bí danh</span>
-                    )}
-                  </div>
-
-                  {aliasSkill?.id === skill.id && (
-                    <form
-                      className="mt-4 flex flex-wrap items-end gap-2"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        const formData = new FormData(event.currentTarget);
-                        const alias = String(formData.get('alias') ?? '').trim();
-                        if (alias) addAlias.mutate({ id: skill.id, alias });
-                      }}
-                    >
-                      <div className="min-w-48 flex-1">
-                        <Input
-                          name="alias"
-                          label={`Bí danh cho ${skill.name}`}
-                          required
-                          maxLength={150}
-                          placeholder="Nhập tên thay thế phổ biến"
-                        />
-                      </div>
-                      <Button type="submit" size="sm" isLoading={addAlias.isPending}>
-                        Thêm
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setAliasSkill(null)}
-                      >
-                        Huỷ
-                      </Button>
-                    </form>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
+      <Modal
+        open={deleting !== null}
+        onClose={() => !deleteSkill.isPending && setDeleting(null)}
+        title="Xóa kỹ năng"
+        description={deleting ? `Xóa "${deleting.name}" khỏi từ điển?` : undefined}
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setDeleting(null)} disabled={deleteSkill.isPending}>
+              Hủy
+            </Button>
+            <Button
+              variant="danger"
+              isLoading={deleteSkill.isPending}
+              onClick={() => deleting && deleteSkill.mutate(deleting.id)}
+            >
+              Xóa
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm leading-6 text-muted">
+          Kỹ năng đang được tin tuyển dụng hoặc CV dùng sẽ không xóa được.
+        </p>
+      </Modal>
     </div>
   );
 }

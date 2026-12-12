@@ -1,152 +1,204 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { Input } from '@/components/ui/Input';
-import { Skeleton } from '@/components/ui/Skeleton';
-import { Pagination } from '@/components/jobs/Pagination';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { DataTable, type DataTableColumn } from '@/components/admin/DataTable';
+import { TablePagination } from '@/components/admin/TablePagination';
 import { adminOpsApi, adminOpsKeys } from '@/services/adminOpsApi';
-import { formatDateTime } from '@/utils/jobFormat';
+import type { AuditLogResponse } from '@/types/adminOps';
+import { auditActionLabel, auditEntityLabel, formatAdminDateTime } from '@/utils/adminLabels';
 
 const PAGE_SIZE = 20;
+
+const fieldClass =
+  'h-9 w-full rounded-control border border-line bg-surface px-3 text-sm text-ink outline-none placeholder:text-muted-light focus:border-primary focus:ring-4 focus:ring-primary/10';
+
+const formatValue = (value: unknown): string => {
+  if (value === null || value === undefined) return '—';
+  if (typeof value === 'object') return JSON.stringify(value);
+  return String(value);
+};
+
+function DetailsTable({ details }: { details: Record<string, unknown> }) {
+  return (
+    <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[minmax(140px,max-content)_1fr]">
+      {Object.entries(details).map(([key, value]) => (
+        <div key={key} className="contents">
+          <dt className="font-mono text-xs text-muted">{key}</dt>
+          <dd className="font-mono text-xs break-all text-ink">{formatValue(value)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 export function AdminAuditLogs() {
   const [entityType, setEntityType] = useState('');
   const [entityId, setEntityId] = useState('');
   const [actorId, setActorId] = useState('');
   const [page, setPage] = useState(0);
+  const [expanded, setExpanded] = useState<number | null>(null);
 
-  const query = useQuery({
-    queryKey: adminOpsKeys.auditLogs({
-      entityType,
-      entityId,
-      actorId,
-      page,
-      size: PAGE_SIZE,
-    }),
-    queryFn: () =>
-      adminOpsApi.auditLogs({
-        entityType,
-        entityId,
-        actorId,
-        page,
-        size: PAGE_SIZE,
-      }),
+  const listQuery = useQuery({
+    queryKey: adminOpsKeys.auditLogs({ entityType, entityId, actorId, page, size: PAGE_SIZE }),
+    queryFn: () => adminOpsApi.auditLogs({ entityType, entityId, actorId, page, size: PAGE_SIZE }),
     placeholderData: (previous) => previous,
   });
 
-  const result = query.data;
-  const hasFilters = Boolean(entityType.trim() || entityId.trim() || actorId.trim());
+  const hasFilters = Boolean(entityType || entityId.trim() || actorId.trim());
+  const resetPage = () => setPage(0);
 
-  return (
-    <div className="space-y-6">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Quản trị</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Nhật ký hoạt động</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted">
-          Các thay đổi quan trọng do quản trị viên hoặc hệ thống thực hiện: duyệt công ty, xử lý báo
-          cáo, cấu hình, model version và retry tác vụ AI.
-        </p>
-      </header>
-
-      <Card>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Input
-            label="Loại đối tượng"
-            value={entityType}
-            placeholder="Ví dụ: COMPANY, REPORT"
-            onChange={(event) => {
-              setEntityType(event.target.value);
-              setPage(0);
-            }}
-          />
-          <Input
-            label="Mã đối tượng"
-            value={entityId}
-            placeholder="ID của đối tượng"
-            onChange={(event) => {
-              setEntityId(event.target.value);
-              setPage(0);
-            }}
-          />
-          <Input
-            label="Mã người thực hiện"
-            type="number"
-            min={1}
-            step={1}
-            value={actorId}
-            placeholder="ID quản trị viên"
-            onChange={(event) => {
-              setActorId(event.target.value);
-              setPage(0);
-            }}
-          />
+  const columns: DataTableColumn<AuditLogResponse>[] = [
+    {
+      key: 'time',
+      header: 'Thời điểm',
+      className: 'whitespace-nowrap text-muted tabular-nums',
+      cell: (log) => formatAdminDateTime(log.createdAt),
+    },
+    {
+      key: 'actor',
+      header: 'Người thực hiện',
+      className: 'whitespace-nowrap tabular-nums',
+      cell: (log) => (log.actorId === null ? <Badge variant="neutral">Hệ thống</Badge> : `#${log.actorId}`),
+    },
+    {
+      key: 'action',
+      header: 'Hành động',
+      cell: (log) => (
+        <div className="min-w-0">
+          <p className="font-medium text-ink-strong">{auditActionLabel[log.action] ?? log.action}</p>
+          <p className="font-mono text-[11px] text-muted">{log.action}</p>
         </div>
-        {hasFilters && (
+      ),
+    },
+    {
+      key: 'entity',
+      header: 'Đối tượng',
+      className: 'whitespace-nowrap',
+      cell: (log) => (
+        <span>
+          {auditEntityLabel[log.entityType] ?? log.entityType}{' '}
+          <span className="text-muted tabular-nums">#{log.entityId}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'details',
+      header: <span className="sr-only">Chi tiết</span>,
+      className: 'text-right',
+      cell: (log) =>
+        log.details && Object.keys(log.details).length > 0 ? (
           <Button
             size="sm"
             variant="ghost"
-            className="mt-3"
-            onClick={() => {
-              setEntityType('');
-              setEntityId('');
-              setActorId('');
-              setPage(0);
+            aria-expanded={expanded === log.id}
+            onClick={(event) => {
+              event.stopPropagation();
+              setExpanded((current) => (current === log.id ? null : log.id));
             }}
           >
-            Xóa bộ lọc
+            {expanded === log.id ? 'Thu gọn' : 'Chi tiết'}
           </Button>
-        )}
-      </Card>
+        ) : null,
+    },
+  ];
 
-      {query.isPending ? (
-        <div className="space-y-3" aria-busy="true">
-          <Skeleton className="h-28 w-full rounded-panel" />
-          <Skeleton className="h-28 w-full rounded-panel" />
-        </div>
-      ) : query.error ? (
-        <Alert type="error" message={query.error.message} />
-      ) : !result || result.items.length === 0 ? (
-        <Card className="py-12 text-center">
-          <h2 className="text-base font-semibold text-ink-strong">Chưa có nhật ký phù hợp</h2>
-          <p className="mt-1 text-sm text-muted">
-            {hasFilters ? 'Thử bỏ bớt bộ lọc.' : 'Các thao tác quản trị sẽ được ghi nhận tại đây.'}
-          </p>
-        </Card>
-      ) : (
-        <>
-          <div className="space-y-2.5">
-            {result.items.map((log) => (
-              <Card key={log.id} padding="sm" className="space-y-2">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="primary">{log.action}</Badge>
-                      <span className="text-[12px] font-medium text-ink">
-                        {log.entityType} #{log.entityId}
-                      </span>
-                      <span className="text-[11px] text-muted">
-                        {formatDateTime(log.createdAt)}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[12px] text-muted">
-                      Người thực hiện: {log.actorId === null ? 'Hệ thống' : `#${log.actorId}`}
-                    </p>
-                  </div>
-                </div>
-                {log.details && Object.keys(log.details).length > 0 && (
-                  <pre className="max-h-48 overflow-auto rounded-control bg-surface-muted p-2.5 text-[11px] leading-5 text-ink">
-                    {JSON.stringify(log.details, null, 2)}
-                  </pre>
-                )}
-              </Card>
-            ))}
+  const result = listQuery.data;
+
+  return (
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="Nhật ký hoạt động"
+        description="Các thay đổi quan trọng do quản trị viên hoặc hệ thống thực hiện: duyệt doanh nghiệp, xử lý báo cáo, đổi cài đặt, phiên bản mô hình và thử lại tác vụ AI."
+      />
+
+      <DataTable
+        columns={columns}
+        rows={result?.items}
+        rowKey={(log) => log.id}
+        loading={listQuery.isPending}
+        error={listQuery.error?.message ?? null}
+        onRetry={() => void listQuery.refetch()}
+        emptyTitle="Chưa có nhật ký phù hợp"
+        emptyDescription={hasFilters ? 'Thử bỏ bớt bộ lọc.' : 'Các thao tác quản trị sẽ được ghi lại tại đây.'}
+        renderExpanded={(log) =>
+          expanded === log.id && log.details ? <DetailsTable details={log.details} /> : null
+        }
+        toolbar={
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="grid w-full gap-1 text-xs font-medium text-muted sm:w-52">
+              Loại đối tượng
+              <select
+                value={entityType}
+                onChange={(event) => {
+                  setEntityType(event.currentTarget.value);
+                  resetPage();
+                }}
+                className={fieldClass}
+              >
+                <option value="">Tất cả</option>
+                {Object.entries(auditEntityLabel).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid w-full gap-1 text-xs font-medium text-muted sm:w-40">
+              Mã đối tượng
+              <input
+                value={entityId}
+                placeholder="VD: 12"
+                onChange={(event) => {
+                  setEntityId(event.currentTarget.value);
+                  resetPage();
+                }}
+                className={fieldClass}
+              />
+            </label>
+            <label className="grid w-full gap-1 text-xs font-medium text-muted sm:w-40">
+              Mã người thực hiện
+              <input
+                type="number"
+                min={1}
+                value={actorId}
+                placeholder="VD: 1"
+                onChange={(event) => {
+                  setActorId(event.currentTarget.value);
+                  resetPage();
+                }}
+                className={fieldClass}
+              />
+            </label>
+            {hasFilters && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setEntityType('');
+                  setEntityId('');
+                  setActorId('');
+                  resetPage();
+                }}
+              >
+                Xóa bộ lọc
+              </Button>
+            )}
           </div>
-          <Pagination page={result.page} totalPages={result.totalPages} onChange={setPage} />
-        </>
-      )}
+        }
+        footer={
+          result && (
+            <TablePagination
+              page={result.page}
+              size={result.size}
+              totalElements={result.totalElements}
+              totalPages={result.totalPages}
+              onChange={setPage}
+            />
+          )
+        }
+      />
     </div>
   );
 }

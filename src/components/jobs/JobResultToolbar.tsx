@@ -1,4 +1,4 @@
-import { ChevronDownIcon, CloseIcon, FilterIcon } from './icons';
+import { ChevronDownIcon, CloseIcon } from './icons';
 import {
   EMPLOYMENT_TYPE_LABELS,
   EXPERIENCE_LEVEL_LABELS,
@@ -12,7 +12,6 @@ interface JobResultToolbarProps {
   total: number;
   api: JobFiltersApi;
   categories: CategoryTreeNode[];
-  onOpenFilters: () => void;
 }
 
 interface ActiveChip {
@@ -34,7 +33,6 @@ export function JobResultToolbar({
   total,
   api,
   categories,
-  onOpenFilters,
 }: JobResultToolbarProps) {
   const { filters } = api;
 
@@ -97,20 +95,6 @@ export function JobResultToolbar({
         </p>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onOpenFilters}
-            className="inline-flex items-center gap-1.5 rounded-[4px] border border-line bg-surface px-3 py-2 text-sm font-medium text-ink transition-colors hover:border-primary/40 hover:text-primary lg:hidden"
-          >
-            <FilterIcon className="size-4" />
-            Bộ lọc
-            {api.activeFilterCount > 0 && (
-              <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-white">
-                {api.activeFilterCount}
-              </span>
-            )}
-          </button>
-
           <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-line bg-surface px-3 py-2 text-sm font-medium text-ink">
             Mới nhất
             <ChevronDownIcon className="size-3.5 text-muted" />
