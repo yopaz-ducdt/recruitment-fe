@@ -68,7 +68,7 @@ function NoCompanyOnboarding() {
           message={`Yêu cầu tham gia ${pendingRequest.company.name} đang chờ duyệt. Bạn sẽ nhận thông báo khi có kết quả.`}
         />
       )}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {options.map((option) => {
           const Icon = option.icon;
           return (
@@ -105,7 +105,7 @@ export const RecruiterDashboard = () => {
     return (
       <div className="space-y-4">
         <Skeleton className="h-9 w-64" />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }, (_, index) => (
             <Skeleton key={index} className="h-36 rounded-panel" />
           ))}
@@ -138,7 +138,7 @@ export const RecruiterDashboard = () => {
 
       {dashboardQuery.error && <Alert type="error" message={dashboardQuery.error.message} />}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Tổng đơn ứng tuyển"
           value={numberFormat.format(data?.totalApplications ?? 0)}
@@ -175,7 +175,7 @@ export const RecruiterDashboard = () => {
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <Panel title="Phễu tuyển dụng">
             {loading ? (
@@ -229,9 +229,13 @@ export const RecruiterDashboard = () => {
             {company && (
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-panel bg-primary-soft text-lg font-bold text-primary uppercase">
-                    {company.name.charAt(0)}
-                  </span>
+                  {company.logoUrl ? (
+                    <img src={company.logoUrl} alt="" className="size-12 shrink-0 rounded-panel object-contain" />
+                  ) : (
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-panel bg-primary-soft text-lg font-bold text-primary uppercase">
+                      {company.name.charAt(0)}
+                    </span>
+                  )}
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-ink-strong">{company.name}</p>
                     <Badge variant={companyStatusMeta[company.status].tone}>{companyStatusMeta[company.status].label}</Badge>

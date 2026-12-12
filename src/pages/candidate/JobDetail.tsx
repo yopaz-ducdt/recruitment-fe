@@ -195,7 +195,7 @@ export const JobDetailPage = () => {
 
   if (jobQuery.isPending) {
     return (
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]" aria-busy="true">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]" aria-busy="true">
         <div className="space-y-4">
           <Skeleton className="h-56 w-full rounded-panel" />
           <Skeleton className="h-96 w-full rounded-panel" />
@@ -260,12 +260,12 @@ export const JobDetailPage = () => {
         <span className="truncate text-ink">Tuyển {job.title}</span>
       </nav>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-4">
           <section className="space-y-5 rounded-panel border border-line bg-surface p-5 shadow-panel sm:p-6">
             <h1 className="text-xl leading-8 font-bold text-ink-strong sm:text-[22px]">{job.title}</h1>
 
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <KeyFact icon={MoneyIcon} label="Mức lương" value={salary} />
               <KeyFact icon={LocationIcon} label="Địa điểm" value={job.location || 'Toàn quốc'} />
               <KeyFact

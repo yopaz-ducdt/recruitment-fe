@@ -120,7 +120,7 @@ export const AdminDashboard = () => {
         <h2 id="needs-action" className="text-xs font-semibold tracking-[0.12em] text-muted uppercase">
           Cần xử lý
         </h2>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <StatCard
             label="Doanh nghiệp chờ duyệt"
             value={numberFormat.format(pendingCompanies)}
@@ -154,7 +154,7 @@ export const AdminDashboard = () => {
         <h2 id="overview" className="text-xs font-semibold tracking-[0.12em] text-muted uppercase">
           Tổng quan nền tảng
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             label="Tổng người dùng"
             value={numberFormat.format(summary ? sum(summary.usersByRole) : 0)}
@@ -187,7 +187,7 @@ export const AdminDashboard = () => {
         </div>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Panel title="Người dùng theo vai trò">
           {loading ? (
             <Skeleton className="h-28 w-full" />
@@ -229,7 +229,7 @@ export const AdminDashboard = () => {
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <section className="rounded-panel bg-linear-to-br from-brand-from to-brand-to p-5 text-white shadow-panel">
           <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-white/75 uppercase">
             <LayersIcon className="size-4" /> Mô hình đối sánh đang chạy

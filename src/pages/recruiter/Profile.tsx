@@ -41,7 +41,7 @@ export function RecruiterProfilePage() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-9 w-64" />
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
           <Skeleton className="h-72 w-full rounded-panel" />
           <Skeleton className="h-64 w-full rounded-panel" />
         </div>
@@ -85,7 +85,7 @@ export function RecruiterProfilePage() {
       <AdminPageHeader title="Hồ sơ của tôi" description="Thông tin liên hệ hiện với ứng viên khi bạn xử lý đơn ứng tuyển." />
       {notice && <Alert type="success" message={notice} />}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <ProfileForm
           key={profile.joinedAt}
           initialValue={profile}

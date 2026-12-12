@@ -230,7 +230,7 @@ export function AdminReports() {
               )}
             </section>
 
-            <dl className="grid gap-4 sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <DetailField label="Người báo cáo">#{selected.reporterId}</DetailField>
               <DetailField label="Ngày gửi">{formatAdminDateTime(selected.createdAt)}</DetailField>
               <DetailField label="Người xử lý">{selected.reviewedBy ? `#${selected.reviewedBy}` : '—'}</DetailField>
@@ -246,7 +246,7 @@ export function AdminReports() {
               <section className="space-y-4 border-t border-line pt-5">
                 <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">Kết quả xử lý</h3>
                 {actionError && <Alert type="error" message={actionError} />}
-                <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Kết quả xử lý">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Kết quả xử lý">
                   {OUTCOMES.map((option) => {
                     const active = outcome === option.value;
                     return (

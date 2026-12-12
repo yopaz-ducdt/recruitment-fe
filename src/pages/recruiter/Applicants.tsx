@@ -431,7 +431,7 @@ export function RecruiterApplicants() {
               </section>
 
               {matchesQuery.isPending ? (
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <Skeleton className="h-40 rounded-panel" />
                   <Skeleton className="h-40 rounded-panel" />
                 </div>
@@ -446,7 +446,7 @@ export function RecruiterApplicants() {
                 </div>
               ) : (
                 <>
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     {matchesResult.items.map((match) => (
                       <article
                         key={`${match.candidateId}-${match.resumeId}`}
@@ -538,7 +538,7 @@ export function RecruiterApplicants() {
 
             <section>
               <h3 className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">Liên hệ</h3>
-              <dl className="grid gap-4 sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <DetailField label="Email" wide>
                   <a href={`mailto:${selected.candidate.email}`} className="text-primary hover:underline">
                     {selected.candidate.email}

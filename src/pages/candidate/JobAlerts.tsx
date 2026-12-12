@@ -191,7 +191,7 @@ function JobAlertForm({
       {error && <Alert type="error" message={error} />}
       {fieldError && <Alert type="error" message={fieldError} />}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Input
           label="Tên alert"
           required
@@ -220,7 +220,7 @@ function JobAlertForm({
           Job alert dùng cùng bộ lọc với trang tìm việc. Cần ít nhất một điều kiện.
         </p>
 
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
             label="Từ khóa"
             maxLength={200}

@@ -137,9 +137,13 @@ export const RecruiterLayout: React.FC = () => {
               to="/recruiter/company"
               className="hidden max-w-72 items-center gap-2 rounded-control border border-line px-2.5 py-1.5 transition-colors hover:border-primary/40 md:flex"
             >
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-primary-soft text-xs font-bold text-primary uppercase">
-                {company.name.charAt(0)}
-              </span>
+              {company.logoUrl ? (
+                <img src={company.logoUrl} alt="" className="size-6 shrink-0 rounded-sm object-contain" />
+              ) : (
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-primary-soft text-xs font-bold text-primary uppercase">
+                  {company.name.charAt(0)}
+                </span>
+              )}
               <span className="truncate text-xs font-semibold text-ink">{company.name}</span>
               <Badge variant={companyStatusMeta[company.status].tone} className="shrink-0">
                 {companyStatusMeta[company.status].label}
