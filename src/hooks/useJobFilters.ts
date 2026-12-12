@@ -8,7 +8,7 @@ import type {
   WorkplaceType,
 } from '@/types/job';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 12;
 const MAX_SKILL_FILTERS = 10;
 
 const EXPERIENCE_VALUES: ExperienceLevel[] = [

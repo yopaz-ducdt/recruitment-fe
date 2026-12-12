@@ -561,9 +561,13 @@ function JobEditorForm({ job, categories, routeNotice, routeError }: JobEditorFo
             <section className="rounded-panel border border-line bg-surface p-5 shadow-panel">
               <p className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">Ứng viên sẽ thấy</p>
               <div className="flex gap-3">
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-panel bg-primary-soft text-lg font-bold text-primary uppercase">
-                  {company?.name.charAt(0) ?? 'D'}
-                </span>
+                {company?.logoUrl ? (
+                  <img src={company.logoUrl} alt="" className="size-12 shrink-0 rounded-panel object-contain" />
+                ) : (
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-panel bg-primary-soft text-lg font-bold text-primary uppercase">
+                    {company?.name.charAt(0) ?? 'D'}
+                  </span>
+                )}
                 <div className="min-w-0">
                   <p className={`line-clamp-2 font-semibold ${title.trim() ? 'text-ink-strong' : 'text-muted-light'}`}>
                     {title.trim() || 'Tiêu đề tin tuyển dụng'}
