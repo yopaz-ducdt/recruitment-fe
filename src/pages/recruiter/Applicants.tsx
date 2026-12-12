@@ -11,7 +11,6 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Spinner } from '@/components/ui/Spinner';
 import { ApplicationStatusBadge } from '@/components/applications/ApplicationStatusBadge';
 import { MatchRadarChart } from '@/components/applications/MatchRadarChart';
-import { ApplicationInterviewsModal } from '@/components/interviews/ApplicationInterviewsModal';
 import { Pagination } from '@/components/jobs/Pagination';
 import { applicationApi, applicationKeys } from '@/services/applicationApi';
 import { recruiterJobApi, recruiterJobKeys } from '@/services/recruiterJobApi';
@@ -23,7 +22,7 @@ import {
 } from '@/utils/applicationFormat';
 import { JOB_STATUS_META, formatDate, formatDateTime, toPercent } from '@/utils/jobFormat';
 import { extractApiErrors } from '@/utils/validation';
-import type { ApplicationStatus, RecruiterApplicationResponse } from '@/types/application';
+import type { ApplicationStatus } from '@/types/application';
 
 const PAGE_SIZE = 10;
 
@@ -256,8 +255,6 @@ export function RecruiterApplicants() {
   const [page, setPage] = useState(0);
   const [minScore, setMinScore] = useState<number | null>(null);
   const [openMatchId, setOpenMatchId] = useState<number | null>(null);
-  const [interviewApplication, setInterviewApplication] =
-    useState<RecruiterApplicationResponse | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const jobsQuery = useQuery({
@@ -511,14 +508,6 @@ export function RecruiterApplicants() {
                         </Button>
                         <Button
                           size="sm"
-                          variant="outline"
-                          className="rounded-full"
-                          onClick={() => setInterviewApplication(application)}
-                        >
-                          Lịch phỏng vấn
-                        </Button>
-                        <Button
-                          size="sm"
                           variant="ghost"
                           className="rounded-full"
                           onClick={() => setOpenMatchId(application.id)}
@@ -638,13 +627,6 @@ export function RecruiterApplicants() {
       <ApplicationMatchModal
         applicationId={openMatchId}
         onClose={() => setOpenMatchId(null)}
-      />
-
-      <ApplicationInterviewsModal
-        open={interviewApplication !== null}
-        application={interviewApplication}
-        jobTitle={selectedJob?.title ?? ''}
-        onClose={() => setInterviewApplication(null)}
       />
     </div>
   );

@@ -3,10 +3,7 @@ export type NotificationType =
   | 'APPLICATION_WITHDRAWN'
   | 'APPLICATION_STATUS_CHANGED'
   | 'FOLLOWED_COMPANY_NEW_JOB'
-  | 'JOB_ALERT'
-  | 'INTERVIEW_SCHEDULED'
-  | 'INTERVIEW_RESCHEDULED'
-  | 'INTERVIEW_CANCELLED';
+  | 'JOB_ALERT';
 
 export interface NotificationResponse {
   id: number;
