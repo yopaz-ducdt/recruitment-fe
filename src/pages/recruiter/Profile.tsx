@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { CompanyLogo } from '@/components/jobs/CompanyLogo';
 import { foundationApi, foundationKeys } from '@/services/foundationApi';
 import { ProfileForm } from './ProfileForm';
 import type { ApiErrorResponse } from '@/types/api';
@@ -147,11 +148,20 @@ export function RecruiterProfilePage() {
         />
 
         <Card className="space-y-3 lg:sticky lg:top-20">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-bold text-ink-strong">{profile.company.name}</h2>
-            <Badge variant={COMPANY_STATUS_VARIANT[profile.company.status]}>
-              {COMPANY_STATUS_LABEL[profile.company.status]}
-            </Badge>
+          <div className="flex items-start gap-3">
+            <CompanyLogo
+              name={profile.company.name}
+              logoUrl={profile.company.logoUrl}
+              size="sm"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-bold text-ink-strong">{profile.company.name}</h2>
+                <Badge variant={COMPANY_STATUS_VARIANT[profile.company.status]}>
+                  {COMPANY_STATUS_LABEL[profile.company.status]}
+                </Badge>
+              </div>
+            </div>
           </div>
 
           <dl className="space-y-2 text-[13px]">

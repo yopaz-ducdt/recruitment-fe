@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Textarea } from '@/components/ui/Textarea';
 import { Spinner } from '@/components/ui/Spinner';
+import { CompanyLogo } from '@/components/jobs/CompanyLogo';
 import { foundationApi, foundationKeys } from '@/services/foundationApi';
 import type { AdminCompanyResponse, CompanyStatus } from '@/types/foundation';
 import { extractApiErrors } from '@/utils/validation';
@@ -154,12 +155,17 @@ export function CompanyApprovals() {
             {result.items.map((company) => (
               <Card key={company.id} className="grid gap-5 lg:grid-cols-[1fr_auto]">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <h2 className="text-lg font-semibold text-ink">{company.name}</h2>
-                    <Badge variant={statusVariant[company.status]}>
-                      {statusLabel[company.status]}
-                    </Badge>
-                    <span className="text-xs text-muted">{company.memberCount} thành viên</span>
+                  <div className="flex items-center gap-3">
+                    <CompanyLogo name={company.name} logoUrl={company.logoUrl} size="sm" />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <h2 className="text-lg font-semibold text-ink">{company.name}</h2>
+                        <Badge variant={statusVariant[company.status]}>
+                          {statusLabel[company.status]}
+                        </Badge>
+                        <span className="text-xs text-muted">{company.memberCount} thành viên</span>
+                      </div>
+                    </div>
                   </div>
                   <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                     <p><span className="text-muted">Mã số thuế: </span>{company.taxCode}</p>
@@ -305,14 +311,19 @@ export function CompanyApprovals() {
           <Alert type="error" message={detailQuery.error.message} />
         ) : detail ? (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center gap-3">
-              <h3 className="text-lg font-semibold text-ink">{detail.name}</h3>
-              <Badge variant={statusVariant[detail.status]}>
-                {statusLabel[detail.status]}
-              </Badge>
-              <span className="text-xs text-muted tabular-nums">
-                {detail.memberCount} thành viên
-              </span>
+            <div className="flex items-center gap-3">
+              <CompanyLogo name={detail.name} logoUrl={detail.logoUrl} size="sm" />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h3 className="text-lg font-semibold text-ink">{detail.name}</h3>
+                  <Badge variant={statusVariant[detail.status]}>
+                    {statusLabel[detail.status]}
+                  </Badge>
+                  <span className="text-xs text-muted tabular-nums">
+                    {detail.memberCount} thành viên
+                  </span>
+                </div>
+              </div>
             </div>
 
             <dl className="grid gap-4 text-sm sm:grid-cols-2">

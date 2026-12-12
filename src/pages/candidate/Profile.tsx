@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/Input';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { CandidatePageHeader } from '@/components/candidate/CandidatePageHeader';
 import { CandidateSidebarCard } from '@/components/candidate/CandidateSidebarCard';
+import { ImageUploadCard } from '@/components/common/ImageUploadCard';
 import { candidateApi, candidateKeys } from '@/services/candidateApi';
 import type { ApiErrorResponse } from '@/types/api';
 import type {
@@ -185,6 +186,7 @@ export function CandidateProfile() {
   const queryClient = useQueryClient();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
   const profileQuery = useQuery({
@@ -213,6 +215,19 @@ export function CandidateProfile() {
       const extracted = extractApiErrors(err);
       setFormError(extracted.generalError);
       setFieldErrors(extracted.fieldErrors);
+    },
+  });
+
+  const uploadAvatar = useMutation({
+    mutationFn: candidateApi.uploadAvatar,
+    onSuccess: (profile) => {
+      queryClient.setQueryData(candidateKeys.profile(), profile);
+      setAvatarError(null);
+      setSavedMessage('Đã cập nhật ảnh đại diện.');
+    },
+    onError: (err) => {
+      setSavedMessage(null);
+      setAvatarError(extractApiErrors(err).generalError);
     },
   });
 
@@ -251,7 +266,7 @@ export function CandidateProfile() {
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <ProfileForm
-          key={initialValue?.updatedAt ?? 'new-profile'}
+          key={initialValue?.userId ?? 'new-profile'}
           initialValue={initialValue}
           isPending={saveProfile.isPending}
           error={formError ?? undefined}
@@ -259,7 +274,28 @@ export function CandidateProfile() {
           onSubmit={(payload) => saveProfile.mutate(payload)}
         />
 
-        <aside className="lg:sticky lg:top-20">
+        <aside className="space-y-4 lg:sticky lg:top-20">
+          {initialValue && (
+            <ImageUploadCard
+              title="Ảnh đại diện"
+              description="Ảnh này hiển thị trong hồ sơ ứng viên và giúp nhà tuyển dụng nhận diện bạn."
+              imageUrl={initialValue.avatarUrl}
+              alt={initialValue.fullName}
+              fallback={
+                <span className="text-2xl font-bold text-primary">
+                  {(initialValue.fullName.trim().charAt(0) || 'U').toUpperCase()}
+                </span>
+              }
+              shape="circle"
+              isPending={uploadAvatar.isPending}
+              error={avatarError}
+              onUpload={(file) => {
+                setAvatarError(null);
+                setSavedMessage(null);
+                uploadAvatar.mutate(file);
+              }}
+            />
+          )}
           <CandidateSidebarCard
             profile={initialValue}
             preferences={preferencesQuery.data ?? null}

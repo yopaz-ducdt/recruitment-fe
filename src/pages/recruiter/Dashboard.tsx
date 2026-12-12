@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { CompanyLogo } from '@/components/jobs/CompanyLogo';
 import { foundationApi, foundationKeys } from '@/services/foundationApi';
 import { recruiterJobApi, recruiterJobKeys } from '@/services/recruiterJobApi';
 import type { ApiErrorResponse } from '@/types/api';
@@ -167,6 +168,7 @@ export const RecruiterDashboard = () => {
       ) : company ? (
         <Card>
           <div className="flex flex-wrap items-center gap-3">
+            <CompanyLogo name={company.name} logoUrl={company.logoUrl} size="sm" />
             <h2 className="text-lg font-semibold text-ink">{company.name}</h2>
             <Badge variant={COMPANY_STATUS_VARIANT[company.status]}>
               {COMPANY_STATUS_LABEL[company.status]}
