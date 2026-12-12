@@ -229,6 +229,13 @@ export function CandidateApplications() {
                       >
                         {historyId === application.id ? 'Ẩn lịch sử' : 'Lịch sử'}
                       </Button>
+                      {application.status === 'INTERVIEWING' && (
+                        <Link to="/candidate/interviews">
+                          <Button variant="outline" size="sm" className="rounded-full">
+                            Lịch phỏng vấn
+                          </Button>
+                        </Link>
+                      )}
                       {withdrawable && confirmWithdrawId !== application.id && (
                         <Button
                           variant="outline"

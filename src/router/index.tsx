@@ -22,6 +22,7 @@ import { CandidatePreferences } from '@/pages/candidate/Preferences';
 import { NotificationSettings } from '@/pages/candidate/NotificationSettings';
 import { Resumes } from '@/pages/candidate/Resumes';
 import { CandidateApplications } from '@/pages/candidate/Applications';
+import { CandidateInterviews } from '@/pages/candidate/Interviews';
 import { CandidateRecommendations } from '@/pages/candidate/Recommendations';
 import { SavedJobs } from '@/pages/candidate/SavedJobs';
 import { FollowedCompanies } from '@/pages/candidate/FollowedCompanies';
@@ -35,6 +36,7 @@ import { CompanyJoinRequests } from '@/pages/recruiter/JoinRequests';
 import { RecruiterJobs } from '@/pages/recruiter/Jobs';
 import { RecruiterJobForm } from '@/pages/recruiter/JobForm';
 import { RecruiterApplicants } from '@/pages/recruiter/Applicants';
+import { RecruiterInterviews } from '@/pages/recruiter/Interviews';
 import { RecruiterProfilePage } from '@/pages/recruiter/Profile';
 
 // Admin pages
@@ -93,6 +95,7 @@ export const router = createBrowserRouter([
               { path: '/candidate/notification-center', element: <NotificationCenter /> },
               { path: '/candidate/resumes', element: <Resumes /> },
               { path: '/candidate/applications', element: <CandidateApplications /> },
+              { path: '/candidate/interviews', element: <CandidateInterviews /> },
               { path: '/candidate/recommendations', element: <CandidateRecommendations /> },
               { path: '/candidate/saved-jobs', element: <SavedJobs /> },
               { path: '/candidate/followed-companies', element: <FollowedCompanies /> },
@@ -120,6 +123,7 @@ export const router = createBrowserRouter([
               { path: '/recruiter/jobs/new', element: <RecruiterJobForm /> },
               { path: '/recruiter/jobs/:jobId/edit', element: <RecruiterJobForm /> },
               { path: '/recruiter/applicants', element: <RecruiterApplicants /> },
+              { path: '/recruiter/interviews', element: <RecruiterInterviews /> },
               { path: '/recruiter/company', element: <RecruiterSetup /> },
               { path: '/recruiter/join', element: <JoinCompany /> },
               { path: '/recruiter/join-requests', element: <CompanyJoinRequests /> },
