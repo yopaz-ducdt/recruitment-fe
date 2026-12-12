@@ -199,9 +199,6 @@ export const RecruiterDashboard = () => {
             <Link to="/recruiter/applicants" className="text-primary hover:text-primary-strong">
               Xem ứng viên →
             </Link>
-            <Link to="/recruiter/interviews" className="text-primary hover:text-primary-strong">
-              Lịch phỏng vấn →
-            </Link>
           </div>
         </Card>
       ) : (
