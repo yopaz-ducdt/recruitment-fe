@@ -85,7 +85,7 @@ const makeCompany = (
   updatedAt: new Date().toISOString(),
   owner: {
     userId: 9002,
-    email: 'recruiter.demo@ddamatch.test',
+    email: 'recruiter.demo@easyjob.test',
     fullName: 'Recruiter Demo',
     phone: null,
   },
@@ -295,16 +295,25 @@ export const handlers = [
       ? ok(candidateProfile, 'Lấy hồ sơ ứng viên thành công.')
       : fail('CANDIDATE_PROFILE_NOT_FOUND', 'Bạn chưa tạo hồ sơ ứng viên.', 404),
   ),
+  http.put('/api/candidate/profile/avatar', async ({ request }) => {
+    if (!candidateProfile) return fail('CANDIDATE_PROFILE_NOT_FOUND', 'Bạn chưa tạo hồ sơ ứng viên.', 404);
+    const form = await request.formData();
+    const file = form.get('file');
+    if (!(file instanceof File)) return fail('INVALID_IMAGE_FILE', 'Vui lòng chọn ảnh để tải lên.', 400);
+    candidateProfile = { ...candidateProfile, avatarUrl: URL.createObjectURL(file) };
+    return ok(candidateProfile, 'Cập nhật ảnh đại diện thành công.');
+  }),
   http.put('/api/candidate/profile', async ({ request }) => {
     const payload = (await request.json()) as UpdateCandidateProfileRequest;
     const now = new Date().toISOString();
     candidateProfile = {
       userId: 9001,
-      email: 'candidate.demo@ddamatch.test',
+      email: 'candidate.demo@easyjob.test',
       fullName: payload.fullName,
       headline: payload.headline || null,
       phone: payload.phone || null,
       address: payload.address || null,
+      avatarUrl: candidateProfile?.avatarUrl ?? null,
       discoverable: payload.discoverable ?? false,
       createdAt: candidateProfile?.createdAt ?? now,
       updatedAt: now,
@@ -442,7 +451,7 @@ export const handlers = [
       makeCompany(myCompany.id, myCompany.name, myCompany.taxCode, 'PENDING', {
         owner: {
           userId: 9002,
-          email: 'recruiter.demo@ddamatch.test',
+          email: 'recruiter.demo@easyjob.test',
           fullName: payload.fullName,
           phone: payload.phone || null,
         },
@@ -450,7 +459,7 @@ export const handlers = [
     );
     myRecruiterProfile = {
       userId: 9002,
-      email: 'recruiter.demo@ddamatch.test',
+      email: 'recruiter.demo@easyjob.test',
       fullName: payload.fullName,
       jobTitle: payload.jobTitle || null,
       phone: payload.phone || null,
@@ -577,6 +586,14 @@ export const handlers = [
   }),
 
   // Company-side join requests
+  http.put('/api/companies/me/logo', async ({ request }) => {
+    if (!myCompany) return fail('COMPANY_NOT_FOUND', 'Bạn chưa thuộc công ty nào', 404);
+    const form = await request.formData();
+    const file = form.get('file');
+    if (!(file instanceof File)) return fail('INVALID_IMAGE_FILE', 'Vui lòng chọn ảnh để tải lên.', 400);
+    myCompany = { ...myCompany, logoUrl: URL.createObjectURL(file) };
+    return ok(myCompany, 'Cập nhật logo công ty thành công.');
+  }),
   http.get('/api/companies/me/join-requests', ({ request }) => {
     const status = new URL(request.url).searchParams.get('status') as JoinRequestStatus | null;
     const matches = status

@@ -1,15 +1,17 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { LayersIcon } from '@/components/admin/AdminIcons';
+import { adminDashboardApi, adminDashboardKeys } from '@/services/adminDashboardApi';
 import { adminOpsApi } from '@/services/adminOpsApi';
+import { formatAdminDateTime, modelStatusMeta, modelTaskLabel } from '@/utils/adminLabels';
 import { extractApiErrors } from '@/utils/validation';
-import { formatDateTime } from '@/utils/jobFormat';
 import type {
   ModelTask,
   ModelVersionResponse,
@@ -17,52 +19,52 @@ import type {
   RegisterModelVersionRequest,
 } from '@/types/adminOps';
 
-const TASK_LABEL: Record<ModelTask, string> = {
-  EXTRACTION: 'Bóc tách CV',
-  EMBEDDING: 'Embedding',
-  MATCHING: 'Matching',
-  RECOMMENDATION: 'Recommendation',
-};
-
-const STATUS_META: Record<
-  ModelVersionStatus,
-  { label: string; variant: 'neutral' | 'success' | 'warning' }
-> = {
-  DRAFT: { label: 'Bản nháp', variant: 'neutral' },
-  ACTIVE: { label: 'Đang hoạt động', variant: 'success' },
-  RETIRED: { label: 'Đã thu hồi', variant: 'warning' },
-};
+const panelClass = 'rounded-panel border border-line bg-surface p-6 shadow-panel';
 
 function ModelCard({ model }: { model: ModelVersionResponse }) {
-  const meta = STATUS_META[model.status];
+  const meta = modelStatusMeta[model.status];
+  const metrics = model.metrics ? Object.entries(model.metrics) : [];
   return (
-    <Card className="space-y-3">
+    <div className="space-y-3 rounded-panel border border-line p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-base font-semibold text-ink-strong">
-          {model.modelName} · {model.version}
-        </h2>
-        <Badge variant={meta.variant}>{meta.label}</Badge>
-        <Badge variant="ai">{TASK_LABEL[model.task]}</Badge>
-        <span className="text-[11px] text-muted">#{model.id}</span>
-      </div>
-      <div className="grid gap-2 text-[12px] text-muted sm:grid-cols-2">
-        <p>Artifact: {model.artifactUri || '—'}</p>
-        <p>
-          Embedding dimensions:{' '}
-          {model.embeddingDimensions === null ? '—' : model.embeddingDimensions}
+        <p className="text-sm font-semibold text-ink-strong">
+          {model.modelName} <span className="text-muted">· {model.version}</span>
         </p>
-        <p>Tạo lúc: {formatDateTime(model.createdAt)}</p>
+        <Badge variant={meta.tone}>{meta.label}</Badge>
+        <Badge variant="ai">{modelTaskLabel[model.task]}</Badge>
       </div>
-      {model.metrics && Object.keys(model.metrics).length > 0 && (
-        <pre className="max-h-40 overflow-auto rounded-control bg-surface-muted p-2.5 text-[11px] leading-5 text-ink">
-          {JSON.stringify(model.metrics, null, 2)}
-        </pre>
+      <dl className="grid grid-cols-2 gap-2 text-xs">
+        <dt className="text-muted">Mã</dt>
+        <dd className="text-ink tabular-nums">#{model.id}</dd>
+        <dt className="text-muted">Số chiều vector</dt>
+        <dd className="text-ink tabular-nums">{model.embeddingDimensions ?? '—'}</dd>
+        <dt className="text-muted">Đường dẫn</dt>
+        <dd className="break-all text-ink">{model.artifactUri || '—'}</dd>
+        <dt className="text-muted">Tạo lúc</dt>
+        <dd className="text-ink tabular-nums">{formatAdminDateTime(model.createdAt)}</dd>
+      </dl>
+      {metrics.length > 0 && (
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-control bg-surface-muted p-2.5 font-mono text-[11px]">
+          {metrics.map(([key, value]) => (
+            <div key={key} className="contents">
+              <dt className="text-muted">{key}</dt>
+              <dd className="break-all text-ink">{typeof value === 'object' ? JSON.stringify(value) : String(value)}</dd>
+            </div>
+          ))}
+        </dl>
       )}
-    </Card>
+    </div>
   );
 }
 
 export function AdminModelVersions() {
+  const queryClient = useQueryClient();
+  const summaryQuery = useQuery({
+    queryKey: adminDashboardKeys.all,
+    queryFn: adminDashboardApi.get,
+    staleTime: 5 * 60_000,
+  });
+  const activeMatching = summaryQuery.data?.activeMatchingModel ?? null;
   const [modelName, setModelName] = useState('');
   const [version, setVersion] = useState('');
   const [task, setTask] = useState<ModelTask>('MATCHING');
@@ -80,7 +82,7 @@ export function AdminModelVersions() {
     onSuccess: (model) => {
       setLastModel(model);
       setManageId(String(model.id));
-      setNotice(`Đã đăng ký ${model.modelName} ${model.version} ở trạng thái DRAFT.`);
+      setNotice(`Đã đăng ký ${model.modelName} ${model.version} ở trạng thái Nháp.`);
       setModelName('');
       setVersion('');
       setArtifactUri('');
@@ -94,7 +96,8 @@ export function AdminModelVersions() {
       adminOpsApi.updateModelVersionStatus(id, { status }),
     onSuccess: (model) => {
       setLastModel(model);
-      setNotice(`Đã chuyển ${model.modelName} ${model.version} sang ${model.status}.`);
+      setNotice(`${model.modelName} ${model.version}: ${modelStatusMeta[model.status].label}.`);
+      void queryClient.invalidateQueries({ queryKey: adminDashboardKeys.all });
     },
   });
 
@@ -122,14 +125,14 @@ export function AdminModelVersions() {
         }
         metrics = parsed as Record<string, unknown>;
       } catch {
-        setFieldError('Metrics phải là JSON object hợp lệ.');
+        setFieldError('Tham số phải là một JSON object hợp lệ.');
         return;
       }
     }
 
     const dimensions = embeddingDimensions.trim() === '' ? undefined : Number(embeddingDimensions);
     if (dimensions !== undefined && (!Number.isInteger(dimensions) || dimensions <= 0)) {
-      setFieldError('Số chiều embedding phải là số nguyên dương.');
+      setFieldError('Số chiều vector phải là số nguyên dương.');
       return;
     }
 
@@ -148,7 +151,7 @@ export function AdminModelVersions() {
   const handleStatus = (status: ModelVersionStatus) => {
     const id = Number(manageId);
     if (!Number.isInteger(id) || id <= 0) {
-      setFieldError('Mã model version phải là số nguyên dương.');
+      setFieldError('Mã phiên bản phải là số nguyên dương.');
       return;
     }
     setFieldError(null);
@@ -157,29 +160,38 @@ export function AdminModelVersions() {
   };
 
   return (
-    <div className="space-y-6">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Quản trị</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Model Registry</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted">
-          Đăng ký phiên bản mô hình AI và quản lý vòng đời DRAFT → ACTIVE → RETIRED. Mỗi tác vụ chỉ
-          có tối đa một phiên bản ACTIVE.
-        </p>
-      </header>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="Phiên bản mô hình"
+        description="Đăng ký phiên bản mô hình AI và đổi trạng thái Nháp → Đang dùng → Ngừng dùng. Mỗi nhiệm vụ chỉ có một phiên bản Đang dùng. Worker AI tự quản lý phiên bản; trang này dùng khi cần can thiệp tay."
+      />
+
+      <div className="flex flex-wrap items-center gap-3 rounded-panel border border-primary/30 bg-primary-soft px-4 py-3 text-sm">
+        <LayersIcon className="size-5 text-primary" />
+        <span className="text-muted">Mô hình đối sánh đang dùng:</span>
+        {activeMatching ? (
+          <span className="font-semibold text-ink-strong">
+            {activeMatching.modelName} · {activeMatching.version}{' '}
+            <span className="font-normal text-muted tabular-nums">(#{activeMatching.id})</span>
+          </span>
+        ) : (
+          <span className="font-semibold text-ink-strong">{summaryQuery.isPending ? '…' : 'chưa có'}</span>
+        )}
+      </div>
 
       <Alert
         type="info"
-        message="Backend hiện chưa có endpoint liệt kê model version. Trang này hỗ trợ đăng ký mới và cập nhật trạng thái theo mã phiên bản."
+        message="Backend chưa có API lấy danh sách phiên bản, nên trang này chỉ đăng ký mới và đổi trạng thái theo mã phiên bản."
       />
       {notice && <Alert type="success" message={notice} />}
       {actionError && <Alert type="error" message={actionError} />}
       {fieldError && <Alert type="error" message={fieldError} />}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <Card>
+        <section className={panelClass}>
           <h2 className="text-base font-bold text-ink-strong">Đăng ký phiên bản mới</h2>
           <p className="mt-1 text-[13px] text-muted">
-            Phiên bản mới luôn bắt đầu ở trạng thái DRAFT.
+            Phiên bản mới luôn bắt đầu ở trạng thái Nháp.
           </p>
 
           <form className="mt-4 space-y-4" onSubmit={handleRegister} noValidate>
@@ -205,14 +217,14 @@ export function AdminModelVersions() {
                 value={task}
                 onChange={(event) => setTask(event.target.value as ModelTask)}
               >
-                {(Object.keys(TASK_LABEL) as ModelTask[]).map((value) => (
+                {(Object.keys(modelTaskLabel) as ModelTask[]).map((value) => (
                   <option key={value} value={value}>
-                    {TASK_LABEL[value]}
+                    {modelTaskLabel[value]}
                   </option>
                 ))}
               </Select>
               <Input
-                label="Số chiều embedding"
+                label="Số chiều vector"
                 type="number"
                 min={1}
                 step={1}
@@ -222,7 +234,7 @@ export function AdminModelVersions() {
               />
               <div className="sm:col-span-2">
                 <Input
-                  label="Artifact URI"
+                  label="Đường dẫn mô hình (artifactUri)"
                   maxLength={700}
                   value={artifactUri}
                   placeholder="s3://models/... hoặc đường dẫn nội bộ"
@@ -231,7 +243,7 @@ export function AdminModelVersions() {
               </div>
             </div>
             <Textarea
-              label="Metrics (JSON, tùy chọn)"
+              label="Tham số (metrics, JSON, tùy chọn)"
               rows={4}
               value={metricsText}
               placeholder='{"accuracy": 0.91, "f1": 0.88}'
@@ -241,17 +253,17 @@ export function AdminModelVersions() {
               Đăng ký phiên bản
             </Button>
           </form>
-        </Card>
+        </section>
 
-        <Card className="space-y-4">
+        <section className={`${panelClass} space-y-4`}>
           <div>
-            <h2 className="text-base font-bold text-ink-strong">Quản lý theo mã</h2>
+            <h2 className="text-base font-bold text-ink-strong">Đổi trạng thái theo mã</h2>
             <p className="mt-1 text-[12px] leading-5 text-muted">
-              Nhập ID phiên bản để kích hoạt hoặc thu hồi.
+              Muốn kích hoạt bản mới thì phải ngừng bản đang dùng trước.
             </p>
           </div>
           <Input
-            label="Mã model version"
+            label="Mã phiên bản"
             type="number"
             min={1}
             step={1}
@@ -275,7 +287,7 @@ export function AdminModelVersions() {
               }
               onClick={() => handleStatus('RETIRED')}
             >
-              Thu hồi
+              Ngừng dùng
             </Button>
           </div>
 
@@ -289,7 +301,7 @@ export function AdminModelVersions() {
               </div>
             </div>
           )}
-        </Card>
+        </section>
       </div>
     </div>
   );

@@ -123,7 +123,7 @@ export const Login: React.FC = () => {
           Đăng nhập hệ thống
         </h1>
         <p className="mt-1.5 text-xs text-muted">
-          Truy cập tài khoản DDAMatch của bạn
+          Truy cập tài khoản EasyJob của bạn
         </p>
       </div>
 

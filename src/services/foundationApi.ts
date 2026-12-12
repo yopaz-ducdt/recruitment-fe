@@ -83,6 +83,12 @@ export const foundationApi = {
   updateMyCompany: async (payload: UpdateCompanyRequest): Promise<CompanyResponse> =>
     unwrap(await apiClient.put('/companies/me', payload)),
 
+  uploadMyCompanyLogo: async (file: File): Promise<CompanyResponse> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return unwrap(await apiClient.put('/companies/me/logo', formData));
+  },
+
   getRecruiterProfile: async (): Promise<RecruiterProfileResponse> =>
     unwrap(await apiClient.get('/recruiter/profile')),
 

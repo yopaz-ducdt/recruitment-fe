@@ -2,244 +2,269 @@ import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
-import { Spinner } from '@/components/ui/Spinner';
+import { Modal } from '@/components/ui/Modal';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { EmptyState } from '@/components/admin/EmptyState';
+import { ChevronRightIcon } from '@/components/jobs/icons';
 import { foundationApi, foundationKeys } from '@/services/foundationApi';
-import type {
-  CategoryRequest,
-  CategoryResponse,
-  CategoryTreeNode,
-} from '@/types/foundation';
+import type { CategoryRequest, CategoryTreeNode } from '@/types/foundation';
 import { extractApiErrors } from '@/utils/validation';
 
-interface FlatCategory extends CategoryResponse {
-  depth: number;
+interface EditorState {
+  id?: number;
+  name: string;
+  parentId: number | null;
 }
 
-interface CategoryEditorProps {
-  current: CategoryResponse | null;
-  roots: CategoryTreeNode[];
-  isPending: boolean;
-  error?: string;
-  onCancel: () => void;
-  onSubmit: (payload: CategoryRequest) => void;
+interface CategoryRowProps {
+  node: Pick<CategoryTreeNode, 'id' | 'name' | 'slug'>;
+  depth: 0 | 1;
+  childCount?: number;
+  open?: boolean;
+  onToggle?: () => void;
+  onAddChild?: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
 }
 
-function flattenCategories(nodes: CategoryTreeNode[]): FlatCategory[] {
-  return nodes.flatMap(({ id, name, slug, children }) => [
-    { id, parentId: null, name, slug, depth: 0 },
-    ...children.map((child) => ({
-      id: child.id,
-      parentId: id,
-      name: child.name,
-      slug: child.slug,
-      depth: 1,
-    })),
-  ]);
-}
-
-function CategoryEditor({
-  current,
-  roots,
-  isPending,
-  error,
-  onCancel,
-  onSubmit,
-}: CategoryEditorProps) {
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const parentId = String(formData.get('parentId') ?? '');
-    onSubmit({
-      name: String(formData.get('name') ?? '').trim(),
-      parentId: parentId ? Number(parentId) : null,
-    });
-  };
-
+function CategoryRow({ node, depth, childCount = 0, open, onToggle, onAddChild, onEdit, onDelete }: CategoryRowProps) {
   return (
-    <Card>
-      <div className="mb-5">
-        <h2 className="text-lg font-semibold text-ink">
-          {current ? 'Sửa danh mục' : 'Thêm danh mục'}
-        </h2>
-        <p className="mt-1 text-sm text-muted">
-          Slug được backend tự sinh từ tên danh mục.
-        </p>
-      </div>
-      {error && <Alert type="error" message={error} className="mb-4" />}
-      <form className="space-y-4" onSubmit={handleSubmit}>
-        <Input
-          name="name"
-          label="Tên danh mục"
-          required
-          maxLength={120}
-          defaultValue={current?.name ?? ''}
-          placeholder="e.g. Product Design"
-        />
-        <label className="grid gap-1.5 text-sm font-medium text-ink">
-          Danh mục cha
-          {/* A disabled control is not submitted, so the current parent is carried by a hidden field. */}
-          {current && <input type="hidden" name="parentId" value={current.parentId ?? ''} />}
-          <select
-            name={current ? undefined : 'parentId'}
-            defaultValue={current?.parentId ? String(current.parentId) : ''}
-            disabled={Boolean(current)}
-            className="h-11 w-full rounded-control border border-line bg-surface px-3.5 text-sm text-ink shadow-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted"
-          >
-            <option value="">Danh mục gốc</option>
-            {roots
-              .filter((root) => root.id !== current?.id)
-              .map((root) => (
-                <option key={root.id} value={root.id}>
-                  {root.name}
-                </option>
-              ))}
-          </select>
-        </label>
-        <div className="flex gap-2">
-          <Button type="submit" isLoading={isPending}>
-            {current ? 'Lưu thay đổi' : 'Tạo danh mục'}
-          </Button>
-          {current && (
-            <Button type="button" variant="outline" onClick={onCancel}>
-              Huỷ
-            </Button>
+    <div
+      className={`group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-muted/50 ${
+        depth === 1 ? 'pl-12' : ''
+      }`}
+    >
+      {depth === 0 ? (
+        <button
+          type="button"
+          onClick={onToggle}
+          disabled={childCount === 0}
+          aria-label={open ? `Thu gọn ${node.name}` : `Mở rộng ${node.name}`}
+          aria-expanded={open}
+          className="flex size-6 shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface-muted disabled:invisible"
+        >
+          <ChevronRightIcon className={`size-4 transition-transform ${open ? 'rotate-90' : ''}`} />
+        </button>
+      ) : (
+        <span aria-hidden="true" className="h-px w-3 shrink-0 bg-line" />
+      )}
+      <div className="min-w-0 flex-1">
+        <p className={`truncate text-sm ${depth === 0 ? 'font-semibold text-ink-strong' : 'text-ink'}`}>
+          {node.name}
+          {depth === 0 && childCount > 0 && (
+            <span className="ml-2 text-xs font-normal text-muted tabular-nums">{childCount} danh mục con</span>
           )}
-        </div>
-      </form>
-    </Card>
+        </p>
+        <p className="truncate font-mono text-[11px] text-muted-light">{node.slug}</p>
+      </div>
+      <div className="flex shrink-0 gap-1 opacity-100 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
+        {onAddChild && (
+          <Button size="sm" variant="ghost" onClick={onAddChild}>
+            + Con
+          </Button>
+        )}
+        <Button size="sm" variant="ghost" onClick={onEdit}>
+          Sửa
+        </Button>
+        <Button size="sm" variant="ghost" className="hover:bg-danger-soft hover:text-danger" onClick={onDelete}>
+          Xóa
+        </Button>
+      </div>
+    </div>
   );
 }
 
 export function Categories() {
   const queryClient = useQueryClient();
-  const [selected, setSelected] = useState<CategoryResponse | null>(null);
+  const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
+  const [editor, setEditor] = useState<EditorState | null>(null);
+  const [deleting, setDeleting] = useState<{ id: number; name: string } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const categoriesQuery = useQuery({
-    queryKey: foundationKeys.categories(),
-    queryFn: foundationApi.getCategories,
-  });
+
+  const categoriesQuery = useQuery({ queryKey: foundationKeys.categories(), queryFn: foundationApi.getCategories });
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: foundationKeys.categories() });
+
   const saveCategory = useMutation({
     mutationFn: ({ id, payload }: { id?: number; payload: CategoryRequest }) =>
-      id
-        ? foundationApi.updateCategory(id, payload)
-        : foundationApi.createCategory(payload),
-    onSuccess: async () => {
-      setSelected(null);
+      id ? foundationApi.updateCategory(id, payload) : foundationApi.createCategory(payload),
+    onSuccess: async (category) => {
+      setEditor(null);
       setActionError(null);
-      setNotice('Đã lưu danh mục.');
-      await queryClient.invalidateQueries({ queryKey: foundationKeys.categories() });
+      setNotice(`Đã lưu danh mục "${category.name}".`);
+      await invalidate();
     },
-    onError: (error) => setActionError(extractApiErrors(error).generalError),
   });
+
   const deleteCategory = useMutation({
     mutationFn: (id: number) => foundationApi.deleteCategory(id),
     onSuccess: async () => {
-      setSelected(null);
+      setNotice(`Đã xóa danh mục "${deleting?.name ?? ''}".`);
+      setDeleting(null);
       setActionError(null);
-      setNotice('Đã xóa danh mục.');
-      await queryClient.invalidateQueries({ queryKey: foundationKeys.categories() });
+      await invalidate();
     },
-    onError: (error) => setActionError(extractApiErrors(error).generalError),
+    onError: (error) => {
+      setDeleting(null);
+      setActionError(extractApiErrors(error).generalError ?? 'Không xóa được danh mục.');
+    },
   });
 
-  if (categoriesQuery.isPending) {
-    return (
-      <div className="flex min-h-64 items-center justify-center gap-3 text-sm text-muted">
-        <Spinner />
-        Đang tải danh mục...
-      </div>
-    );
-  }
+  const roots = categoriesQuery.data ?? [];
+  const total = roots.reduce((sum, root) => sum + 1 + root.children.length, 0);
+  const parentName = editor?.parentId ? roots.find((root) => root.id === editor.parentId)?.name : null;
+  const saveError = saveCategory.error ? extractApiErrors(saveCategory.error).generalError : null;
 
-  if (categoriesQuery.error) {
-    return <Alert type="error" message={categoriesQuery.error.message} />;
-  }
+  const openEditor = (state: EditorState) => {
+    saveCategory.reset();
+    setActionError(null);
+    setEditor(state);
+  };
 
-  const roots = categoriesQuery.data;
-  const categories = flattenCategories(roots);
+  const toggle = (id: number) =>
+    setCollapsed((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const handleSave = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editor) return;
+    const name = String(new FormData(event.currentTarget).get('name') ?? '').trim();
+    saveCategory.mutate({ id: editor.id, payload: { name, parentId: editor.parentId } });
+  };
 
   return (
-    <div className="space-y-6">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-          Dữ liệu nền
-        </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Danh mục nghề</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted">
-          Quản lý cây danh mục dùng để phân loại tin tuyển dụng (tối đa 2 cấp).
-        </p>
-      </header>
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="Danh mục nghề"
+        description="Cây danh mục tối đa 2 cấp, dùng để phân loại tin tuyển dụng và thống kê ngành trên trang chủ."
+        actions={<Button onClick={() => openEditor({ name: '', parentId: null })}>+ Thêm danh mục gốc</Button>}
+      />
 
       {actionError && <Alert type="error" message={actionError} />}
       {notice && <Alert type="success" message={notice} />}
-      <p className="text-xs text-muted">
-        Chỉ xóa được danh mục không có danh mục con và chưa được tin tuyển dụng nào sử dụng.
-      </p>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-        <Card padding="none" className="overflow-hidden">
-          <div className="flex items-center justify-between border-b border-line px-5 py-4">
-            <div>
-              <h2 className="font-semibold text-ink">Cây danh mục</h2>
-              <p className="mt-1 text-xs text-muted">{categories.length} danh mục</p>
+      <section className="overflow-hidden rounded-panel border border-line bg-surface shadow-panel">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+          <p className="text-sm text-muted">
+            <span className="font-semibold text-ink tabular-nums">{roots.length}</span> danh mục gốc ·{' '}
+            <span className="font-semibold text-ink tabular-nums">{total}</span> danh mục
+          </p>
+          {roots.length > 0 && (
+            <div className="flex gap-1">
+              <Button size="sm" variant="ghost" onClick={() => setCollapsed(new Set())}>
+                Mở tất cả
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setCollapsed(new Set(roots.map((root) => root.id)))}>
+                Thu gọn tất cả
+              </Button>
             </div>
-            <Button size="sm" onClick={() => setSelected(null)}>
-              Thêm danh mục
+          )}
+        </header>
+
+        {categoriesQuery.isPending ? (
+          <div className="space-y-2 p-4">
+            {Array.from({ length: 5 }, (_, index) => (
+              <Skeleton key={index} className="h-10 w-full" />
+            ))}
+          </div>
+        ) : categoriesQuery.error ? (
+          <Alert type="error" message={categoriesQuery.error.message} className="m-4" />
+        ) : roots.length === 0 ? (
+          <EmptyState title="Chưa có danh mục nào" description="Thêm danh mục gốc đầu tiên để bắt đầu." />
+        ) : (
+          <ul className="divide-y divide-line">
+            {roots.map((root) => {
+              const open = !collapsed.has(root.id);
+              return (
+                <li key={root.id}>
+                  <CategoryRow
+                    node={root}
+                    depth={0}
+                    childCount={root.children.length}
+                    open={open}
+                    onToggle={() => toggle(root.id)}
+                    onAddChild={() => openEditor({ name: '', parentId: root.id })}
+                    onEdit={() => openEditor({ id: root.id, name: root.name, parentId: null })}
+                    onDelete={() => setDeleting({ id: root.id, name: root.name })}
+                  />
+                  {open && root.children.length > 0 && (
+                    <ul className="border-t border-line bg-surface-muted/20">
+                      {root.children.map((child) => (
+                        <li key={child.id}>
+                          <CategoryRow
+                            node={child}
+                            depth={1}
+                            onEdit={() => openEditor({ id: child.id, name: child.name, parentId: root.id })}
+                            onDelete={() => setDeleting({ id: child.id, name: child.name })}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <Modal
+        open={editor !== null}
+        onClose={() => !saveCategory.isPending && setEditor(null)}
+        title={editor?.id ? 'Sửa danh mục' : editor?.parentId ? 'Thêm danh mục con' : 'Thêm danh mục gốc'}
+        description={parentName ? `Thuộc danh mục "${parentName}". Slug được tạo tự động từ tên.` : 'Slug được tạo tự động từ tên.'}
+      >
+        <form key={editor?.id ?? `new-${editor?.parentId ?? 'root'}`} onSubmit={handleSave} className="space-y-4">
+          {saveError && <Alert type="error" message={saveError} />}
+          <Input
+            name="name"
+            label="Tên danh mục"
+            required
+            maxLength={120}
+            defaultValue={editor?.name ?? ''}
+            placeholder="VD: Công nghệ thông tin"
+          />
+          <div className="flex justify-end gap-2 pt-1">
+            <Button type="button" variant="ghost" onClick={() => setEditor(null)} disabled={saveCategory.isPending}>
+              Hủy
+            </Button>
+            <Button type="submit" isLoading={saveCategory.isPending}>
+              {editor?.id ? 'Lưu thay đổi' : 'Tạo danh mục'}
             </Button>
           </div>
-          {categories.length === 0 ? (
-            <p className="p-6 text-sm text-muted">Chưa có danh mục nào.</p>
-          ) : (
-            <ul className="divide-y divide-line">
-              {categories.map((category) => (
-                <li
-                  key={category.id}
-                  className="flex items-center justify-between gap-4 px-5 py-4"
-                >
-                  <div className="min-w-0" style={{ paddingLeft: category.depth * 20 }}>
-                    <p className="font-medium text-ink">{category.name}</p>
-                    <p className="mt-1 text-xs text-muted">{category.slug}</p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSelected(category)}
-                    >
-                      Sửa
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => deleteCategory.mutate(category.id)}
-                      isLoading={
-                        deleteCategory.isPending && deleteCategory.variables === category.id
-                      }
-                    >
-                      Xóa
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+        </form>
+      </Modal>
 
-        <CategoryEditor
-          key={selected?.id ?? 'new'}
-          current={selected}
-          roots={roots}
-          isPending={saveCategory.isPending}
-          error={saveCategory.error ? extractApiErrors(saveCategory.error).generalError ?? undefined : undefined}
-          onCancel={() => setSelected(null)}
-          onSubmit={(payload) =>
-            saveCategory.mutate({ id: selected?.id, payload })
-          }
-        />
-      </div>
+      <Modal
+        open={deleting !== null}
+        onClose={() => !deleteCategory.isPending && setDeleting(null)}
+        title="Xóa danh mục"
+        description={deleting ? `Xóa "${deleting.name}"?` : undefined}
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setDeleting(null)} disabled={deleteCategory.isPending}>
+              Hủy
+            </Button>
+            <Button
+              variant="danger"
+              isLoading={deleteCategory.isPending}
+              onClick={() => deleting && deleteCategory.mutate(deleting.id)}
+            >
+              Xóa
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm leading-6 text-muted">
+          Chỉ xóa được danh mục không có danh mục con và chưa có tin tuyển dụng nào dùng.
+        </p>
+      </Modal>
     </div>
   );
 }

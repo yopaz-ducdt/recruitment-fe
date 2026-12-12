@@ -28,7 +28,7 @@ export function JobFilterSidebar({ api, categories, isLoading }: JobFilterSideba
   return (
     <Card padding="none">
       <div className="flex items-center justify-between border-b border-line px-4 py-3.5">
-        <h2 className="text-base font-bold text-ink-strong">Lọc việc làm</h2>
+        <h2 className="text-base font-bold text-ink-strong">Lọc nâng cao</h2>
         {api.activeFilterCount > 0 && (
           <button
             type="button"

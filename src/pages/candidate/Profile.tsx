@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { CandidatePageHeader } from '@/components/candidate/CandidatePageHeader';
-import { CandidateSidebarCard } from '@/components/candidate/CandidateSidebarCard';
+import { ImageUploadButton } from '@/components/common/ImageUploadButton';
 import { candidateApi, candidateKeys } from '@/services/candidateApi';
 import type { ApiErrorResponse } from '@/types/api';
 import type {
@@ -37,6 +37,37 @@ function SectionCard({
       </div>
       <div className="pt-4">{children}</div>
     </section>
+  );
+}
+
+function AvatarSection({
+  profile,
+  isPending,
+  error,
+  onSelect,
+}: {
+  profile: CandidateProfileResponse;
+  isPending: boolean;
+  error: string | null;
+  onSelect: (file: File) => void;
+}) {
+  const initial = profile.fullName.trim().charAt(0).toUpperCase();
+  return (
+    <SectionCard
+      title="Ảnh đại diện"
+      description="Ảnh hiển thị trên hồ sơ của bạn. Dùng PNG, JPG hoặc WebP, tối đa 2 MB."
+    >
+      <div className="flex flex-wrap items-center gap-5">
+        <span className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-primary-soft text-2xl font-bold text-primary">
+          {profile.avatarUrl ? (
+            <img src={profile.avatarUrl} alt="Ảnh đại diện" className="size-full object-cover" />
+          ) : (
+            initial
+          )}
+        </span>
+        <ImageUploadButton label="Tải ảnh lên" isPending={isPending} error={error} onSelect={onSelect} />
+      </div>
+    </SectionCard>
   );
 }
 
@@ -186,16 +217,12 @@ export function CandidateProfile() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
 
   const profileQuery = useQuery({
     queryKey: candidateKeys.profile(),
     queryFn: candidateApi.getProfile,
     retry: (failureCount, error) => !isProfileMissing(error) && failureCount < 1,
-  });
-
-  const preferencesQuery = useQuery({
-    queryKey: candidateKeys.preferences(),
-    queryFn: candidateApi.getPreferences,
   });
 
   const hasProfile = profileQuery.isSuccess;
@@ -205,6 +232,7 @@ export function CandidateProfile() {
     mutationFn: candidateApi.saveProfile,
     onSuccess: (profile) => {
       queryClient.setQueryData(candidateKeys.profile(), profile);
+      void queryClient.invalidateQueries({ queryKey: candidateKeys.all });
       setFormError(null);
       setFieldErrors({});
       setSavedMessage('Đã lưu hồ sơ ứng viên.');
@@ -216,14 +244,21 @@ export function CandidateProfile() {
     },
   });
 
+  const uploadAvatar = useMutation({
+    mutationFn: candidateApi.uploadAvatar,
+    onSuccess: (profile) => {
+      queryClient.setQueryData(candidateKeys.profile(), profile);
+      setAvatarError(null);
+      setSavedMessage('Đã cập nhật ảnh đại diện.');
+    },
+    onError: (err) => setAvatarError(extractApiErrors(err).generalError),
+  });
+
   if (profileQuery.isPending) {
     return (
       <div className="space-y-4">
         <Skeleton className="h-9 w-64" />
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <Skeleton className="h-64 w-full" />
-          <Skeleton className="h-64 w-full" />
-        </div>
+        <Skeleton className="h-72 w-full max-w-3xl rounded-panel" />
       </div>
     );
   }
@@ -249,9 +284,17 @@ export function CandidateProfile() {
       )}
       {savedMessage && <Alert type="success" message={savedMessage} />}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="max-w-3xl">
+        {initialValue && (
+          <AvatarSection
+            profile={initialValue}
+            isPending={uploadAvatar.isPending}
+            error={avatarError}
+            onSelect={(file) => uploadAvatar.mutate(file)}
+          />
+        )}
         <ProfileForm
-          key={initialValue?.updatedAt ?? 'new-profile'}
+          key={hasProfile ? 'profile' : 'new-profile'}
           initialValue={initialValue}
           isPending={saveProfile.isPending}
           error={formError ?? undefined}
@@ -259,12 +302,6 @@ export function CandidateProfile() {
           onSubmit={(payload) => saveProfile.mutate(payload)}
         />
 
-        <aside className="lg:sticky lg:top-20">
-          <CandidateSidebarCard
-            profile={initialValue}
-            preferences={preferencesQuery.data ?? null}
-          />
-        </aside>
       </div>
     </div>
   );

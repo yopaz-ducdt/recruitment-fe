@@ -1,121 +1,58 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Alert } from '@/components/ui/Alert';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Spinner } from '@/components/ui/Spinner';
-import { JobCard } from '@/components/jobs/JobCard';
+import { EmptyState } from '@/components/admin/EmptyState';
+import { SparkIcon } from '@/components/admin/AdminIcons';
+import { CandidatePanel } from '@/components/candidate/CandidatePanel';
+import { JobRowCard } from '@/components/candidate/JobRowCard';
+import { ScoreRing, SkillChips } from '@/components/recruiter/ScoreBar';
 import { recommendationApi, recommendationKeys } from '@/services/recommendationApi';
-import { formatDateTime, toPercent } from '@/utils/jobFormat';
 import type { ApiErrorResponse } from '@/types/api';
-import type { RecommendationItemResponse } from '@/types/recommendation';
+import { EMPLOYMENT_TYPE_LABELS, WORKPLACE_TYPE_LABELS, formatDateTime, formatSalary } from '@/utils/jobFormat';
 
 const isResumeNotProcessed = (error: unknown): boolean =>
   isAxiosError<ApiErrorResponse>(error) &&
   error.response?.status === 404 &&
   error.response.data?.code === 'RESUME_NOT_PROCESSED';
 
-function ReasonPanel({
-  item,
-  onDismiss,
-  dismissing,
-}: {
-  item: RecommendationItemResponse;
-  onDismiss: () => void;
-  dismissing: boolean;
-}) {
-  const reason = item.reason;
-
-  return (
-    <div className="flex flex-col gap-3 border-t border-line px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
-      <div className="min-w-0 space-y-2">
-        {item.summary && (
-          <p className="text-[13px] leading-6 text-ink">{item.summary}</p>
-        )}
-
-        {(reason?.matchedSkills.length || reason?.missingRequiredSkills.length) ? (
-          <div className="flex flex-wrap gap-1.5">
-            {reason?.matchedSkills.map((skill) => (
-              <span
-                key={`matched-${skill}`}
-                className="rounded-full bg-success-soft px-2.5 py-[3px] text-[11px] font-semibold text-primary"
-              >
-                ✓ {skill}
-              </span>
-            ))}
-            {reason?.missingRequiredSkills.map((skill) => (
-              <span
-                key={`missing-${skill}`}
-                className="rounded-full bg-warning-soft px-2.5 py-[3px] text-[11px] font-semibold text-warning"
-              >
-                Thiếu: {skill}
-              </span>
-            ))}
-          </div>
-        ) : null}
-
-        {reason && reason.jobSkillCount > 0 && (
-          <p className="text-[11px] text-muted">
-            Khớp {reason.matchedCount}/{reason.jobSkillCount} kỹ năng công việc yêu cầu.
-          </p>
-        )}
-      </div>
-
-      <button
-        type="button"
-        onClick={onDismiss}
-        disabled={dismissing}
-        className="shrink-0 self-start rounded-full px-2.5 py-1 text-[12px] font-semibold text-muted transition-colors hover:bg-surface-muted hover:text-danger disabled:opacity-50"
-      >
-        {dismissing ? 'Đang ẩn...' : 'Không quan tâm'}
-      </button>
-    </div>
-  );
-}
-
 export function CandidateRecommendations() {
+  const navigate = useNavigate();
   const [dismissed, setDismissed] = useState<number[]>([]);
   const [clicked, setClicked] = useState<number[]>([]);
 
   const recommendationsQuery = useQuery({
     queryKey: recommendationKeys.mine(),
     queryFn: recommendationApi.getMine,
-    refetchInterval: (query) =>
-      query.state.data?.status === 'PENDING' ? 10_000 : false,
+    refetchInterval: (query) => (query.state.data?.status === 'PENDING' ? 10_000 : false),
     retry: false,
   });
 
   const feedback = useMutation({
     mutationFn: recommendationApi.feedback,
     onSuccess: (_, variables) => {
-      if (variables.action === 'DISMISS') {
-        setDismissed((current) => [...current, variables.jobId]);
-      }
+      if (variables.action === 'DISMISS') setDismissed((current) => [...current, variables.jobId]);
     },
   });
 
-  const sendFeedback = (
-    action: 'CLICK' | 'DISMISS',
-    jobId: number,
-    batchId: string | null,
-  ) => {
-    if (!batchId) return;
-    feedback.mutate({ batchId, jobId, action });
-  };
-
   const data = recommendationsQuery.data;
-  const items = (data?.items ?? []).filter((item) => !dismissed.includes(item.job.id));
+
+  const recordClick = (jobId: number) => {
+    if (!data?.batchId || clicked.includes(jobId)) return;
+    setClicked((current) => [...current, jobId]);
+    feedback.mutate({ batchId: data.batchId, jobId, action: 'CLICK' });
+  };
 
   if (recommendationsQuery.isPending) {
     return (
-      <div className="space-y-4" aria-busy="true">
-        <Skeleton className="h-24 w-full rounded-hero" />
-        <Skeleton className="h-32 w-full rounded-panel" />
-        <Skeleton className="h-32 w-full rounded-panel" />
+      <div className="space-y-3">
+        <Skeleton className="h-28 w-full rounded-panel" />
+        <Skeleton className="h-36 w-full rounded-panel" />
+        <Skeleton className="h-36 w-full rounded-panel" />
       </div>
     );
   }
@@ -123,140 +60,144 @@ export function CandidateRecommendations() {
   if (recommendationsQuery.error) {
     if (isResumeNotProcessed(recommendationsQuery.error)) {
       return (
-        <div className="space-y-5">
-          <header>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-              AI Matching
-            </p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">
-              Việc làm gợi ý cho bạn
-            </h1>
-          </header>
-
-          <Card className="py-10 text-center">
-            <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-ai-soft text-ai">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="size-7">
-                <path
-                  d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M18 6l-2 2M8 16l-2 2"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                />
-                <circle cx="12" cy="12" r="3.2" stroke="currentColor" strokeWidth="1.6" />
-              </svg>
-            </span>
-            <h2 className="mt-3 text-base font-bold text-ink-strong">
-              AI chưa có CV mặc định để đối sánh
-            </h2>
-            <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-muted">
-              Tải CV lên và đặt làm CV mặc định. Sau khi AI bóc tách xong nội dung, hệ thống sẽ
-              gợi ý những việc làm phù hợp nhất với bạn.
-            </p>
-            <Link to="/candidate/resumes" className="mt-4 inline-block">
-              <Button>Quản lý CV của tôi</Button>
-            </Link>
-          </Card>
-        </div>
+        <CandidatePanel title="Việc làm gợi ý cho bạn">
+          <EmptyState
+            title="AI chưa có CV để đối sánh"
+            description="Tải CV lên và đặt làm CV mặc định. Khi AI đọc xong CV, bạn sẽ thấy danh sách việc phù hợp nhất ở đây."
+            action={
+              <Link to="/candidate/resumes">
+                <Button>Tải CV lên</Button>
+              </Link>
+            }
+          />
+        </CandidatePanel>
       );
     }
-
     return <Alert type="error" message={recommendationsQuery.error.message} />;
   }
 
   if (!data) return null;
+  const items = data.items.filter((item) => !dismissed.includes(item.job.id));
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">AI Matching</p>
-          <h1 className="mt-2 text-[26px] font-bold leading-8 text-ink-strong sm:text-3xl">
-            Việc làm gợi ý cho bạn
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">
-            Dựa trên CV mặc định <span className="font-semibold text-ink">{data.resume.originalFilename}</span>.
-            Điểm phù hợp được tính từ kỹ năng và nội dung công việc.
-          </p>
+    <CandidatePanel
+      title="Việc làm gợi ý cho bạn"
+      description="AI xếp hạng việc làm theo mức độ khớp giữa CV của bạn và yêu cầu công việc."
+      action={
+        <Link to="/candidate/preferences">
+          <Button variant="outline" size="sm">
+            Cài đặt nguyện vọng
+          </Button>
+        </Link>
+      }
+    >
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 rounded-panel bg-linear-to-r from-brand-from to-brand-to p-4 text-white sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/20">
+              <SparkIcon className="size-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">
+                Dựa trên CV <span className="underline decoration-white/50">{data.resume.originalFilename}</span>
+              </p>
+              <p className="text-xs text-white/80">
+                {data.generatedAt ? `Cập nhật ${formatDateTime(data.generatedAt)}` : 'Đang chuẩn bị gợi ý'} · {items.length} việc làm
+              </p>
+            </div>
+          </div>
+          <Link to="/candidate/resumes" className="text-sm font-semibold text-white hover:underline">
+            Đổi CV mặc định →
+          </Link>
         </div>
-        {data.generatedAt && (
-          <span className="text-[12px] text-muted tabular-nums">
-            Cập nhật {formatDateTime(data.generatedAt)}
-          </span>
+
+        {data.status === 'PENDING' && (
+          <div className="flex items-start gap-3 rounded-panel border border-line p-4">
+            <Spinner size="md" className="mt-0.5 text-primary" />
+            <div>
+              <p className="text-sm font-semibold text-ink-strong">AI đang đối sánh CV của bạn với việc làm</p>
+              <p className="mt-0.5 text-[13px] text-muted">Danh sách xuất hiện sau ít phút, trang tự làm mới.</p>
+            </div>
+          </div>
         )}
-      </header>
 
-      {data.status === 'PENDING' && (
-        <Card className="flex items-start gap-3 py-5">
-          <Spinner size="md" className="mt-0.5 text-primary" />
-          <div>
-            <h2 className="text-sm font-bold text-ink-strong">AI đang đối sánh hồ sơ của bạn</h2>
-            <p className="mt-1 text-[13px] leading-6 text-muted">
-              Danh sách gợi ý sẽ xuất hiện sau ít phút. Trang tự động cập nhật, bạn có thể quay
-              lại sau.
-            </p>
-          </div>
-        </Card>
-      )}
-
-      {data.status === 'READY' && items.length === 0 && (
-        <Card className="py-12 text-center">
-          <h2 className="text-base font-semibold text-ink-strong">Chưa có gợi ý phù hợp</h2>
-          <p className="mx-auto mt-1 max-w-md text-sm text-muted">
-            Hãy bổ sung kỹ năng cho CV hoặc cập nhật nguyện vọng việc làm để AI gợi ý chính xác hơn.
-          </p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <Link to="/candidate/resumes">
-              <Button size="sm" variant="outline">Cập nhật CV</Button>
-            </Link>
-            <Link to="/candidate/preferences">
-              <Button size="sm" variant="ghost">Cập nhật nguyện vọng</Button>
-            </Link>
-          </div>
-        </Card>
-      )}
-
-      {items.length > 0 && (
-        <div className="space-y-3">
-          {items.map((item) => (
-            <article
-              key={item.job.id}
-              className="overflow-hidden rounded-[18px] border border-line bg-surface shadow-panel"
-            >
-              <div className="flex items-center justify-between gap-3 border-b border-line bg-ai-soft/60 px-4 py-2">
-                <span className="flex items-center gap-2 text-[12px] font-semibold text-ai">
-                  <Badge variant="ai">#{item.rank}</Badge>
-                  Điểm phù hợp {toPercent(item.score)}%
-                </span>
-                <span className="text-[11px] text-muted">
-                  {item.reason?.matchedCount ?? 0} kỹ năng khớp
-                </span>
+        {data.status === 'READY' && items.length === 0 && (
+          <EmptyState
+            title="Chưa có việc làm đủ phù hợp"
+            description="Bổ sung kỹ năng cho CV hoặc cập nhật nguyện vọng để AI gợi ý chính xác hơn."
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                <Link to="/candidate/resumes">
+                  <Button size="sm" variant="outline">
+                    Cập nhật CV
+                  </Button>
+                </Link>
+                <Link to="/jobs">
+                  <Button size="sm">Tự tìm việc</Button>
+                </Link>
               </div>
+            }
+          />
+        )}
 
-              <div className="p-2 sm:p-3">
-                <JobCard
-                  job={item.job}
-                  matchPercent={toPercent(item.score)}
-                  onOpen={() => {
-                    if (clicked.includes(item.job.id)) return;
-                    setClicked((current) => [...current, item.job.id]);
-                    sendFeedback('CLICK', item.job.id, data.batchId);
-                  }}
-                />
-              </div>
+        {items.length > 0 && (
+          <div className="space-y-3">
+            {items.map((item) => {
+              const { job } = item;
+              const dismissing = feedback.isPending && feedback.variables?.jobId === job.id && feedback.variables.action === 'DISMISS';
+              return (
+                <JobRowCard
+                  key={job.id}
+                  leading={
+                    <div className="flex w-16 shrink-0 flex-col items-center gap-1">
+                      <ScoreRing score={item.score} size={60} />
+                      <span className="text-[10px] font-semibold text-muted">Hạng #{item.rank}</span>
+                    </div>
+                  }
+                  title={job.title}
+                  companyName={job.company.name}
+                  to={`/jobs/${job.id}`}
+                  onOpen={() => recordClick(job.id)}
+                  salary={formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency)}
+                  tags={[job.location || 'Toàn quốc', EMPLOYMENT_TYPE_LABELS[job.employmentType], WORKPLACE_TYPE_LABELS[job.workplaceType]]}
+                  meta={item.summary ?? undefined}
+                  actions={
+                    <>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={dismissing}
+                        onClick={() =>
+                          data.batchId && feedback.mutate({ batchId: data.batchId, jobId: job.id, action: 'DISMISS' })
+                        }
+                      >
+                        {dismissing ? 'Đang ẩn…' : 'Không quan tâm'}
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          recordClick(job.id);
+                          navigate(`/jobs/${job.id}`);
+                        }}
+                      >
+                        Xem và ứng tuyển
+                      </Button>
+                    </>
+                  }
+                >
+                  {item.reason && (
+                    <div className="mt-3 pl-20">
+                      <SkillChips matched={item.reason.matchedSkills} missing={item.reason.missingRequiredSkills} />
+                    </div>
+                  )}
+                </JobRowCard>
+              );
+            })}
+          </div>
+        )}
 
-              <ReasonPanel
-                item={item}
-                dismissing={feedback.isPending && feedback.variables?.jobId === item.job.id}
-                onDismiss={() => sendFeedback('DISMISS', item.job.id, data.batchId)}
-              />
-            </article>
-          ))}
-        </div>
-      )}
-
-      {feedback.error && (
-        <Alert type="error" message="Chưa ghi nhận được phản hồi. Vui lòng thử lại." />
-      )}
-    </div>
+        {feedback.error && <Alert type="error" message="Chưa ghi nhận được phản hồi, vui lòng thử lại." />}
+      </div>
+    </CandidatePanel>
   );
 }

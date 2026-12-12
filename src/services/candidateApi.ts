@@ -24,6 +24,12 @@ export const candidateApi = {
   saveProfile: async (payload: UpdateCandidateProfileRequest): Promise<CandidateProfileResponse> =>
     unwrap(await apiClient.put('/candidate/profile', payload)),
 
+  uploadAvatar: async (file: File): Promise<CandidateProfileResponse> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return unwrap(await apiClient.put('/candidate/profile/avatar', formData));
+  },
+
   getPreferences: async (): Promise<CandidatePreferenceResponse> =>
     unwrap(await apiClient.get('/candidate/preferences')),
 

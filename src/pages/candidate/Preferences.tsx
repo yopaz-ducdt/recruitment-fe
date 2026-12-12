@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { CandidatePageHeader } from '@/components/candidate/CandidatePageHeader';
-import { CandidateSidebarCard } from '@/components/candidate/CandidateSidebarCard';
 import { candidateApi, candidateKeys } from '@/services/candidateApi';
 import type {
   CandidatePreferenceResponse,
@@ -325,12 +324,6 @@ export function CandidatePreferences() {
     queryFn: candidateApi.getPreferences,
   });
 
-  const profileQuery = useQuery({
-    queryKey: candidateKeys.profile(),
-    queryFn: candidateApi.getProfile,
-    retry: false,
-  });
-
   const savePreferences = useMutation({
     mutationFn: candidateApi.savePreferences,
     onSuccess: (preferences) => {
@@ -343,10 +336,7 @@ export function CandidatePreferences() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-9 w-64" />
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <Skeleton className="h-64 w-full" />
-          <Skeleton className="h-64 w-full" />
-        </div>
+        <Skeleton className="h-72 w-full max-w-3xl rounded-panel" />
       </div>
     );
   }
@@ -376,7 +366,7 @@ export function CandidatePreferences() {
         <Alert type="error" message={savePreferences.error.message} />
       )}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="max-w-3xl">
         <PreferenceForm
           key={preferences.updatedAt ?? 'new-preferences'}
           initialValue={preferences}
@@ -384,12 +374,6 @@ export function CandidatePreferences() {
           onSubmit={(payload) => savePreferences.mutate(payload)}
         />
 
-        <aside className="lg:sticky lg:top-20">
-          <CandidateSidebarCard
-            profile={profileQuery.data ?? null}
-            preferences={preferences}
-          />
-        </aside>
       </div>
     </div>
   );
