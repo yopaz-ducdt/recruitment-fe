@@ -127,9 +127,13 @@ export function JoinCompany() {
             <ul className="divide-y divide-line">
               {companies.map((company) => (
                 <li key={company.id} className="flex flex-wrap items-center gap-3 px-4 py-3 hover:bg-surface-muted/40">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-primary-soft font-bold text-primary uppercase">
-                    {company.name.charAt(0)}
-                  </span>
+                  {company.logoUrl ? (
+                    <img src={company.logoUrl} alt="" className="size-10 shrink-0 rounded-control object-contain" />
+                  ) : (
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-primary-soft font-bold text-primary uppercase">
+                      {company.name.charAt(0)}
+                    </span>
+                  )}
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5 truncate font-semibold text-ink-strong">
                       {company.name}

@@ -229,9 +229,13 @@ export const RecruiterDashboard = () => {
             {company && (
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-panel bg-primary-soft text-lg font-bold text-primary uppercase">
-                    {company.name.charAt(0)}
-                  </span>
+                  {company.logoUrl ? (
+                    <img src={company.logoUrl} alt="" className="size-12 shrink-0 rounded-panel object-contain" />
+                  ) : (
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-panel bg-primary-soft text-lg font-bold text-primary uppercase">
+                      {company.name.charAt(0)}
+                    </span>
+                  )}
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-ink-strong">{company.name}</p>
                     <Badge variant={companyStatusMeta[company.status].tone}>{companyStatusMeta[company.status].label}</Badge>
