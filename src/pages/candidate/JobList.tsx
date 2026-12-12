@@ -1,32 +1,34 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
 import { jobApi, jobKeys } from '@/services/jobApi';
+import { foundationApi, foundationKeys } from '@/services/foundationApi';
 import { useJobFilters } from '@/hooks/useJobFilters';
 import { useSavedJobs } from '@/hooks/useSavedJobs';
+import { useAuth } from '@/hooks/useAuth';
 import { JobSearchBar } from '@/components/jobs/JobSearchBar';
-import { JobFilterSidebar } from '@/components/jobs/JobFilterSidebar';
+import { JobQuickFilterBar } from '@/components/jobs/JobQuickFilterBar';
 import { JobResultToolbar } from '@/components/jobs/JobResultToolbar';
 import { JobCard } from '@/components/jobs/JobCard';
-import { Pagination } from '@/components/jobs/Pagination';
-import { FilterDrawer } from '@/components/jobs/FilterDrawer';
+import { JobPagination } from '@/components/jobs/JobPagination';
 import { SearchIcon } from '@/components/jobs/icons';
 import { JobMarketBanner } from '@/components/common/JobMarketBanner';
 import { OpportunityGrowthChart } from '@/components/common/OpportunityGrowthChart';
 import { RecruitmentDemandChart } from '@/components/common/RecruitmentDemandChart';
 import { TopIndustriesPanel } from '@/components/common/TopIndustriesPanel';
+import { POPULAR_LOCATIONS } from '@/utils/jobFormat';
 
 export const JobList = () => {
   const api = useJobFilters();
   const { filters } = api;
+  const { user, isAuthenticated } = useAuth();
   const { toggleSave, isSaved } = useSavedJobs();
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const canSave = !isAuthenticated || user?.role === 'CANDIDATE';
 
-  const optionsQuery = useQuery({
-    queryKey: jobKeys.filterOptions(),
-    queryFn: jobApi.getFilterOptions,
+  const categoriesQuery = useQuery({
+    queryKey: foundationKeys.categories(),
+    queryFn: foundationApi.getCategories,
     staleTime: 10 * 60 * 1000,
   });
 
@@ -36,7 +38,7 @@ export const JobList = () => {
     placeholderData: (previous) => previous,
   });
 
-  const locations = optionsQuery.data?.locations ?? [];
+  const categories = categoriesQuery.data ?? [];
 
   const handleSearchSubmit = (keyword: string, location: string | null) => {
     api.setKeyword(keyword);
@@ -58,7 +60,7 @@ export const JobList = () => {
     <div className="space-y-5">
       <section
         aria-label="Tìm việc làm"
-        className="rounded-hero px-5 py-7 text-white shadow-panel sm:px-8 sm:py-9"
+        className="rounded-hero px-5 py-7 text-center text-white shadow-panel sm:px-8 sm:py-9"
         style={{
           background:
             'linear-gradient(180deg, rgb(0 43 51 / 22%) 0%, transparent 100%), linear-gradient(90deg, #008060 21.86%, #2bab60 78.13%)',
@@ -67,47 +69,49 @@ export const JobList = () => {
         <h1 className="text-2xl font-bold tracking-tight sm:text-[32px]">
           Việc làm chất lượng cao, tìm nhanh và chính xác
         </h1>
-        <p className="mt-1.5 max-w-2xl text-sm text-white/85">
+        <p className="mx-auto mt-1.5 max-w-2xl text-center text-sm text-white/85">
           Hàng nghìn tin tuyển dụng mới từ doanh nghiệp uy tín, được AI đối sánh với hồ sơ của bạn.
         </p>
 
-        <div className="mt-5 max-w-4xl">
+        <div className="mx-auto mt-5 max-w-4xl">
           <JobSearchBar
             key={`${filters.keyword}|${filters.location ?? ''}`}
             keyword={filters.keyword}
             location={filters.location}
-            locations={locations}
+            locations={POPULAR_LOCATIONS}
             onSubmit={handleSearchSubmit}
           />
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
+      <JobQuickFilterBar api={api} />
+
+      <div>
         <div className="space-y-4">
           <JobResultToolbar
             total={jobsQuery.data?.totalElements ?? 0}
-            sort={filters.sort}
             api={api}
-            categories={optionsQuery.data?.categories ?? []}
-            onOpenFilters={() => setDrawerOpen(true)}
+            categories={categories}
           />
 
           {jobsQuery.isPending && (
-            <div className="space-y-3" aria-busy="true" aria-label="Đang tải việc làm">
-              {Array.from({ length: 5 }).map((_, index) => (
-                <div
-                  key={index}
-                  className="flex gap-3 rounded-[16px] border border-line bg-surface p-3.5"
-                >
-                  <Skeleton className="size-16 shrink-0 rounded-[10px] sm:size-20" />
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <Skeleton className="h-4 w-2/3" />
-                    <Skeleton className="h-3.5 w-1/2" />
-                    <div className="flex gap-2 pt-1">
-                      <Skeleton className="h-5 w-20 rounded-full" />
-                      <Skeleton className="h-5 w-16 rounded-full" />
-                      <Skeleton className="h-5 w-24 rounded-full" />
+            <div
+              className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+              aria-busy="true"
+              aria-label="Đang tải việc làm"
+            >
+              {Array.from({ length: 6 }).map((_, index) => (
+                <div key={index} className="space-y-3 rounded-[12px] border border-line bg-surface p-4">
+                  <div className="flex gap-3">
+                    <Skeleton className="size-14 shrink-0 rounded-[10px]" />
+                    <div className="min-w-0 flex-1 space-y-2 pt-1">
+                      <Skeleton className="h-4 w-4/5" />
+                      <Skeleton className="h-3.5 w-1/2" />
                     </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Skeleton className="h-5 w-20 rounded-full" />
+                    <Skeleton className="h-5 w-24 rounded-full" />
                   </div>
                 </div>
               ))}
@@ -151,18 +155,18 @@ export const JobList = () => {
 
           {jobsQuery.isSuccess && jobsQuery.data.items.length > 0 && (
             <>
-              <div className="space-y-2.5">
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {jobsQuery.data.items.map((job) => (
                   <JobCard
                     key={job.id}
                     job={job}
                     saved={isSaved(job.id)}
-                    onToggleSave={() => toggleSave(job.id)}
+                    onToggleSave={canSave ? () => toggleSave(job.id) : undefined}
                   />
                 ))}
               </div>
 
-              <Pagination
+              <JobPagination
                 page={jobsQuery.data.page}
                 totalPages={jobsQuery.data.totalPages}
                 onChange={handlePageChange}
@@ -178,16 +182,21 @@ export const JobList = () => {
             </>
           )}
         </div>
+      </div>
 
-        <aside className="hidden lg:block" aria-label="Bộ lọc việc làm">
-          <div className="sticky top-20">
-            <JobFilterSidebar
-              api={api}
-              options={optionsQuery.data}
-              isLoading={optionsQuery.isPending}
-            />
+      <div className="space-y-5">
+        <section
+          aria-label="Thị trường việc làm"
+          className="overflow-hidden rounded-hero border border-line bg-surface shadow-panel"
+        >
+          <JobMarketBanner />
+          <div className="grid divide-y divide-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+            <OpportunityGrowthChart />
+            <RecruitmentDemandChart />
           </div>
-        </aside>
+        </section>
+
+        <TopIndustriesPanel />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">

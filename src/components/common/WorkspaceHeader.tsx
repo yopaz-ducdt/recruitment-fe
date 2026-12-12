@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/Button';
+import { BellIcon } from '@/components/jobs/icons';
+import { useAuth } from '@/hooks/useAuth';
+import { notificationApi, notificationKeys } from '@/services/notificationApi';
+import { notificationCenterPath } from '@/utils/notificationFormat';
 
 export interface WorkspaceNavItem {
   to: string;
@@ -19,7 +24,7 @@ interface WorkspaceHeaderProps {
 }
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `shrink-0 rounded-control px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+  `shrink-0 rounded-control px-2 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors xl:px-3 xl:text-sm ${
     isActive
       ? 'text-primary bg-primary-soft'
       : 'text-muted hover:text-ink hover:bg-surface-muted/40'
@@ -31,6 +36,10 @@ const menuLinkClass = ({ isActive }: { isActive: boolean }) =>
       ? 'text-primary bg-primary-soft'
       : 'text-ink hover:bg-surface-muted'
   }`;
+
+// Matches the small Button style so guest links line up with the logged-in actions.
+const authLinkBaseClass =
+  'h-8 items-center justify-center rounded-control px-3 text-xs font-semibold leading-none tracking-[0.15px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
 function MenuIcon() {
   return (
@@ -58,10 +67,21 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   onLogout,
 }) => {
   const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const menuOpen = menuOpenPath === pathname;
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const { user, isLoading } = useAuth();
+
+  const unreadQuery = useQuery({
+    queryKey: notificationKeys.unreadCount(),
+    queryFn: notificationApi.unreadCount,
+    enabled: !!user,
+    refetchInterval: 60_000,
+  });
+  const unreadCount = unreadQuery.data?.count ?? 0;
+  const notificationPath = user ? notificationCenterPath[user.role] : '/'
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -90,13 +110,14 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
       <div className="relative">
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8">
           <Link to={homeTo} className="flex shrink-0 items-center gap-2.5">
-            <span className="flex size-8 items-center justify-center rounded-control bg-primary text-base font-bold text-white shadow-xs">
-              D
-            </span>
+            <img src="/logo-icon.png" alt="" className="size-8 shrink-0" />
             <span className="text-lg font-bold whitespace-nowrap text-ink">{brandLabel}</span>
           </Link>
 
-          <nav aria-label="Điều hướng chính" className="hidden min-w-0 flex-1 items-center gap-1 xl:flex">
+          <nav
+            aria-label="Điều hướng chính"
+            className="hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:none] lg:flex xl:gap-1 [&::-webkit-scrollbar]:hidden"
+          >
             {navItems.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass}>
                 {item.label}
@@ -113,16 +134,53 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                 </span>
               </div>
             )}
-            <Button variant="outline" size="sm" className="whitespace-nowrap" onClick={onLogout}>
-              Đăng xuất
-            </Button>
+            {user && (
+              <>
+                <Link
+                  to={notificationPath}
+                  aria-label={
+                    unreadCount > 0
+                      ? `Trung tâm thông báo, ${unreadCount} thông báo chưa đọc`
+                      : 'Trung tâm thông báo'
+                  }
+                  className="relative flex size-9 items-center justify-center rounded-control border border-line text-ink transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary"
+                >
+                  <BellIcon className="size-5" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -right-1.5 -top-1.5 min-w-5 rounded-full bg-danger px-1 text-center text-[10px] font-bold leading-5 text-white tabular-nums">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
+                </Link>
+                <Button variant="outline" size="sm" className="whitespace-nowrap" onClick={onLogout}>
+                  Đăng xuất
+                </Button>
+              </>
+            )}
+            {!user && !isLoading && (
+              <>
+                <Link
+                  to="/login"
+                  state={{ from: location }}
+                  className={`${authLinkBaseClass} inline-flex border border-primary bg-surface text-primary hover:bg-primary-soft`}
+                >
+                  Đăng nhập
+                </Link>
+                <Link
+                  to="/register"
+                  className={`${authLinkBaseClass} hidden bg-primary text-white shadow-sm hover:bg-primary-hover sm:inline-flex`}
+                >
+                  Đăng ký
+                </Link>
+              </>
+            )}
             <button
               ref={buttonRef}
               type="button"
               aria-label={menuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpenPath(menuOpen ? null : pathname)}
-              className="inline-flex size-9 items-center justify-center rounded-control border border-line text-ink transition-colors hover:bg-surface-muted xl:hidden"
+              className="inline-flex size-9 items-center justify-center rounded-control border border-line text-ink transition-colors hover:bg-surface-muted lg:hidden"
             >
               {menuOpen ? <CloseIcon /> : <MenuIcon />}
             </button>
@@ -132,7 +190,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
         {menuOpen && (
           <div
             ref={panelRef}
-            className="absolute inset-x-0 top-full z-30 border-b border-line bg-surface shadow-panel xl:hidden"
+            className="absolute inset-x-0 top-full z-30 border-b border-line bg-surface shadow-panel lg:hidden"
           >
             <nav
               aria-label="Điều hướng chính"

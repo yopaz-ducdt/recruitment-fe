@@ -13,21 +13,21 @@ interface DemoAccount extends MeResponse {
 const demoAccounts: DemoAccount[] = [
   {
     id: 9001,
-    email: 'candidate.demo@ddamatch.test',
+    email: 'candidate.demo@easyjob.test',
     password: 'CandidateDemo2026!',
     role: 'CANDIDATE',
     emailVerified: true,
   },
   {
     id: 9002,
-    email: 'recruiter.demo@ddamatch.test',
+    email: 'recruiter.demo@easyjob.test',
     password: 'RecruiterDemo2026!',
     role: 'RECRUITER',
     emailVerified: true,
   },
   {
     id: 9003,
-    email: 'admin.demo@ddamatch.test',
+    email: 'admin.demo@easyjob.test',
     password: 'AdminDemo2026!',
     role: 'ADMIN',
     emailVerified: true,

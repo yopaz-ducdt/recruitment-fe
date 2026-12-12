@@ -78,8 +78,8 @@ Frontend hiện có các màn hình danh mục nghề, từ điển kỹ năng, 
 
 | Vai trò | Email | Mật khẩu |
 | :--- | :--- | :--- |
-| Nhà tuyển dụng | `recruiter.demo@ddamatch.test` | `RecruiterDemo2026!` |
-| Quản trị viên | `admin.demo@ddamatch.test` | `AdminDemo2026!` |
+| Nhà tuyển dụng | `recruiter.demo@easyjob.test` | `RecruiterDemo2026!` |
+| Quản trị viên | `admin.demo@easyjob.test` | `AdminDemo2026!` |
 
 Đây là tài khoản giả lập chỉ dùng khi chạy frontend bằng `npm run dev`; phiên đăng nhập và dữ liệu không tồn tại trên backend và sẽ cần đăng nhập lại sau khi tải lại ứng dụng.
 

@@ -8,12 +8,10 @@ export const AuthLayout: React.FC = () => {
       <header className="w-full border-b border-line bg-surface sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center space-x-3 group">
-            <div className="w-9 h-9 rounded-control bg-primary flex items-center justify-center text-white font-bold text-lg shadow-xs">
-              D
-            </div>
+            <img src="/logo-icon.png" alt="" className="w-9 h-9 shrink-0" />
             <div>
               <span className="text-lg font-bold text-ink tracking-tight">
-                DDAMatch
+                EasyJob
               </span>
               <span className="hidden sm:inline-block ml-2 text-xs text-ai font-semibold bg-ai/10 px-2 py-0.5 rounded-full">
                 AI Precision
@@ -37,7 +35,7 @@ export const AuthLayout: React.FC = () => {
 
       {/* Footer */}
       <footer className="w-full border-t border-line/30 py-4 text-center text-xs text-muted">
-        <p>© 2026 DDAMatch Recruitment Platform. Intelligent Precision Talent Architecture.</p>
+        <p>© 2026 EasyJob Recruitment Platform. Intelligent Precision Talent Architecture.</p>
       </footer>
     </div>
   );

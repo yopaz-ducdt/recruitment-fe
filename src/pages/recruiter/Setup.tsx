@@ -1,33 +1,29 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
+import { CompanyLogo } from '@/components/jobs/CompanyLogo';
+import { ImageUploadButton } from '@/components/common/ImageUploadButton';
 import { Alert } from '@/components/ui/Alert';
-import { Card } from '@/components/ui/Card';
+import { Badge } from '@/components/ui/Badge';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { isNotFound } from '@/hooks/useRecruiterProfile';
 import { foundationApi, foundationKeys } from '@/services/foundationApi';
-import type {
-  ApiErrorResponse,
-} from '@/types/api';
-import type {
-  CreateCompanyRequest,
-  UpdateCompanyRequest,
-  UpdateRecruiterProfileRequest,
-} from '@/types/foundation';
+import type { CreateCompanyRequest, UpdateCompanyRequest } from '@/types/foundation';
+import { companyStatusMeta, formatAdminDateTime, membershipRoleLabel } from '@/utils/adminLabels';
 import { extractApiErrors } from '@/utils/validation';
 import { CompanyForm } from './CompanyForm';
-import { ProfileForm } from './ProfileForm';
 
-/** `GET /companies/me` and `GET /recruiter/profile` answer 404 when the recruiter belongs to no company. */
-const isNotFound = (error: unknown): boolean =>
-  isAxiosError<ApiErrorResponse>(error) && error.response?.status === 404;
+const STEPS = [
+  { title: 'Gửi hồ sơ công ty', description: 'Điền thông tin doanh nghiệp và người đại diện.' },
+  { title: 'Quản trị viên xác minh', description: 'Thường trong 1 ngày làm việc. Bạn nhận thông báo khi có kết quả.' },
+  { title: 'Đăng tin và nhận hồ sơ', description: 'Tin đăng hiển thị với ứng viên, AI gợi ý ứng viên phù hợp.' },
+];
 
 export function RecruiterSetup() {
   const queryClient = useQueryClient();
-  const [companyFieldErrors, setCompanyFieldErrors] = useState<Record<string, string>>({});
-  const [companyError, setCompanyError] = useState<string | null>(null);
-  const [profileFieldErrors, setProfileFieldErrors] = useState<Record<string, string>>({});
-  const [profileError, setProfileError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const companyQuery = useQuery({
@@ -35,146 +31,200 @@ export function RecruiterSetup() {
     queryFn: foundationApi.getMyCompany,
     retry: (failureCount, error) => !isNotFound(error) && failureCount < 1,
   });
-  const profileQuery = useQuery({
-    queryKey: foundationKeys.recruiterProfile(),
-    queryFn: foundationApi.getRecruiterProfile,
-    retry: (failureCount, error) => !isNotFound(error) && failureCount < 1,
-  });
+
+  const onSaved = async (message: string) => {
+    setFieldErrors({});
+    setFormError(null);
+    setNotice(message);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: foundationKeys.company() }),
+      queryClient.invalidateQueries({ queryKey: foundationKeys.recruiterProfile() }),
+    ]);
+  };
+
+  const onFailed = (error: unknown) => {
+    const extracted = extractApiErrors(error);
+    setNotice(null);
+    setFormError(extracted.generalError);
+    setFieldErrors(extracted.fieldErrors);
+  };
 
   const createCompany = useMutation({
     mutationFn: (payload: CreateCompanyRequest) => foundationApi.createCompany(payload),
-    onSuccess: async () => {
-      setCompanyFieldErrors({});
-      setCompanyError(null);
-      setNotice('Đã gửi đăng ký công ty. Vui lòng chờ quản trị viên duyệt.');
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: foundationKeys.company() }),
-        queryClient.invalidateQueries({ queryKey: foundationKeys.recruiterProfile() }),
-      ]);
-    },
-    onError: (error) => {
-      const extracted = extractApiErrors(error);
-      setCompanyError(extracted.generalError);
-      setCompanyFieldErrors(extracted.fieldErrors);
-    },
+    onSuccess: () => onSaved('Đã gửi đăng ký công ty. Vui lòng chờ quản trị viên duyệt.'),
+    onError: onFailed,
   });
 
   const updateCompany = useMutation({
     mutationFn: (payload: UpdateCompanyRequest) => foundationApi.updateMyCompany(payload),
-    onSuccess: async () => {
-      setCompanyFieldErrors({});
-      setCompanyError(null);
-      setNotice('Đã lưu thông tin công ty.');
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: foundationKeys.company() }),
-        queryClient.invalidateQueries({ queryKey: foundationKeys.recruiterProfile() }),
-      ]);
-    },
-    onError: (error) => {
-      const extracted = extractApiErrors(error);
-      setCompanyError(extracted.generalError);
-      setCompanyFieldErrors(extracted.fieldErrors);
-    },
+    onSuccess: () => onSaved('Đã lưu thông tin công ty.'),
+    onError: onFailed,
   });
 
-  const updateProfile = useMutation({
-    mutationFn: (payload: UpdateRecruiterProfileRequest) =>
-      foundationApi.updateRecruiterProfile(payload),
+  const [logoError, setLogoError] = useState<string | null>(null);
+
+  const uploadLogo = useMutation({
+    mutationFn: (file: File) => foundationApi.uploadMyCompanyLogo(file),
     onSuccess: async () => {
-      setProfileFieldErrors({});
-      setProfileError(null);
-      setNotice('Đã lưu hồ sơ nhà tuyển dụng.');
-      await queryClient.invalidateQueries({ queryKey: foundationKeys.recruiterProfile() });
+      setLogoError(null);
+      setNotice('Đã cập nhật logo công ty.');
+      await queryClient.invalidateQueries({ queryKey: foundationKeys.company() });
     },
-    onError: (error) => {
-      const extracted = extractApiErrors(error);
-      setProfileError(extracted.generalError);
-      setProfileFieldErrors(extracted.fieldErrors);
-    },
+    onError: (err) => setLogoError(extractApiErrors(err).generalError),
   });
 
-  const company = companyQuery.isSuccess ? companyQuery.data : null;
-  const profile = profileQuery.isSuccess ? profileQuery.data : null;
-  const noCompany =
-    (isNotFound(companyQuery.error) || isNotFound(profileQuery.error)) && !company;
-  const isLoading = companyQuery.isPending || profileQuery.isPending;
-
-  if (isLoading) {
+  if (companyQuery.isPending) {
     return (
       <div className="space-y-4">
-        <Skeleton className="h-9 w-64" />
-        <Skeleton className="h-72 w-full" />
+        <Skeleton className="h-32 w-full rounded-panel" />
+        <Skeleton className="h-72 w-full rounded-panel" />
       </div>
     );
   }
 
-  const unexpectedCompanyError = companyQuery.error && !isNotFound(companyQuery.error);
-  if (unexpectedCompanyError) {
-    return <Alert type="error" message={companyQuery.error?.message ?? 'Đã có lỗi xảy ra.'} />;
+  if (companyQuery.error && !isNotFound(companyQuery.error)) {
+    return <Alert type="error" message={companyQuery.error.message} />;
   }
 
+  const company = companyQuery.isSuccess ? companyQuery.data : null;
+  const isPending = createCompany.isPending || updateCompany.isPending;
+
+  if (!company) {
+    return (
+      <div className="space-y-5">
+        <AdminPageHeader
+          title="Đăng ký công ty"
+          description="Tạo hồ sơ công ty để bắt đầu tuyển dụng. Bạn sẽ là chủ sở hữu và có thể duyệt đồng nghiệp tham gia sau."
+        />
+        {notice && <Alert type="success" message={notice} />}
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <CompanyForm
+            company={null}
+            initialFullName=""
+            isPending={isPending}
+            error={formError ?? undefined}
+            fieldErrors={fieldErrors}
+            onSubmitCreate={(payload) => createCompany.mutate(payload)}
+            onSubmitUpdate={(payload) => updateCompany.mutate(payload)}
+          />
+          <aside className="space-y-4 xl:sticky xl:top-24">
+            <section className="rounded-panel border border-line bg-surface p-5 shadow-panel">
+              <p className="mb-4 text-xs font-semibold tracking-wide text-muted uppercase">Quy trình</p>
+              <ol className="space-y-4">
+                {STEPS.map((step, index) => (
+                  <li key={step.title} className="flex gap-3">
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
+                      {index + 1}
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-ink-strong">{step.title}</p>
+                      <p className="text-xs leading-5 text-muted">{step.description}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+            <section className="rounded-panel border border-line bg-surface p-5 text-sm shadow-panel">
+              <p className="font-semibold text-ink-strong">Công ty bạn đã có trên EasyJob?</p>
+              <p className="mt-1 text-[13px] leading-5 text-muted">
+                Đừng tạo trùng. Hãy xin tham gia để chủ sở hữu duyệt bạn vào công ty.
+              </p>
+              <Link to="/recruiter/join" className="mt-3 inline-block text-sm font-semibold text-primary hover:underline">
+                Tìm và tham gia công ty →
+              </Link>
+            </section>
+          </aside>
+        </div>
+      </div>
+    );
+  }
+
+  const meta = companyStatusMeta[company.status];
+  const logoBlockedReason =
+    company.status === 'SUSPENDED'
+      ? 'Công ty đang bị tạm ngưng nên không thể đổi logo.'
+      : company.myRole === 'MEMBER'
+        ? 'Chỉ chủ sở hữu và quản trị viên mới đổi được logo.'
+        : null;
+
   return (
-    <div className="space-y-6">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-          Không gian nhà tuyển dụng
-        </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Thiết lập hồ sơ</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted">
-          Đăng ký công ty của bạn hoặc tham gia một công ty đã được xác minh.
-        </p>
-      </header>
+    <div className="space-y-5">
+      <section className="overflow-hidden rounded-panel border border-line bg-surface shadow-panel">
+        <div className="h-24 bg-linear-to-r from-brand-from to-brand-to" />
+        <div className="flex flex-col gap-4 px-6 pb-5 sm:flex-row sm:items-end">
+          <span className="-mt-10 flex size-20 shrink-0 items-center justify-center rounded-panel border-4 border-surface bg-primary-soft text-3xl font-bold text-primary uppercase shadow-panel">
+            {company.logoUrl ? (
+              <img src={company.logoUrl} alt="" className="size-full rounded-[6px] object-cover" />
+            ) : (
+              company.name.charAt(0)
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate text-xl font-bold text-ink-strong">{company.name}</h1>
+              <Badge variant={meta.tone}>{meta.label}</Badge>
+            </div>
+            <p className="mt-0.5 text-[13px] text-muted">
+              MST {company.taxCode} · Quyền của bạn: {membershipRoleLabel[company.myRole]}
+              {company.verifiedAt ? ` · Xác minh ${formatAdminDateTime(company.verifiedAt)}` : ''}
+            </p>
+          </div>
+        </div>
+      </section>
 
       {notice && <Alert type="success" message={notice} />}
-
-      {noCompany && (
-        <Card>
-          <Alert
-            type="info"
-            title="Bạn chưa thuộc công ty nào"
-            message="Hãy đăng ký công ty mới ở biểu mẫu bên dưới, hoặc gửi yêu cầu gia nhập một công ty đã được xác minh."
-          />
-          <div className="mt-4">
-            <Link
-              to="/recruiter/join"
-              className="text-sm font-semibold text-primary hover:underline"
-            >
-              → Tìm công ty đã xác minh để gia nhập
-            </Link>
-          </div>
-        </Card>
+      {company.reviewNote && company.status !== 'VERIFIED' && (
+        <Alert type="warning" title="Ghi chú từ quản trị viên" message={company.reviewNote} />
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_0.9fr]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <CompanyForm
-          key={company?.id ?? 'new-company'}
+          key={`${company.id}-${company.status}`}
           company={company}
-          initialFullName={profile?.fullName ?? ''}
-          isPending={createCompany.isPending || updateCompany.isPending}
-          error={companyError ?? undefined}
-          fieldErrors={companyFieldErrors}
+          initialFullName=""
+          isPending={isPending}
+          error={formError ?? undefined}
+          fieldErrors={fieldErrors}
           onSubmitCreate={(payload) => createCompany.mutate(payload)}
           onSubmitUpdate={(payload) => updateCompany.mutate(payload)}
         />
-
-        {profile ? (
-          <ProfileForm
-            key={profile.joinedAt}
-            initialValue={profile}
-            isPending={updateProfile.isPending}
-            error={profileError ?? undefined}
-            fieldErrors={profileFieldErrors}
-            onSubmit={(payload) => updateProfile.mutate(payload)}
-          />
-        ) : (
-          <Card>
-            <h2 className="text-sm font-semibold text-ink">Hồ sơ nhà tuyển dụng</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">
-              Hồ sơ nhà tuyển dụng được tạo tự động khi bạn đăng ký công ty hoặc khi yêu cầu
-              gia nhập công ty được chấp nhận.
+        <aside className="space-y-4 xl:sticky xl:top-24">
+          <section className="rounded-panel border border-line bg-surface p-5 text-sm shadow-panel">
+            <p className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">Logo công ty</p>
+            <div className="flex flex-wrap items-center gap-4">
+              <CompanyLogo name={company.name} logoUrl={company.logoUrl} />
+              {logoBlockedReason ? (
+                <p className="text-[13px] leading-5 text-muted">{logoBlockedReason}</p>
+              ) : (
+                <ImageUploadButton
+                  label="Tải logo lên"
+                  isPending={uploadLogo.isPending}
+                  error={logoError}
+                  onSelect={(file) => uploadLogo.mutate(file)}
+                />
+              )}
+            </div>
+          </section>
+          <section className="rounded-panel border border-line bg-surface p-5 text-sm shadow-panel">
+            <p className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">Thành viên công ty</p>
+            <p className="text-[13px] leading-5 text-muted">
+              Đồng nghiệp tìm công ty theo tên hoặc mã số thuế rồi gửi yêu cầu tham gia. Chủ sở hữu và quản trị duyệt yêu
+              cầu.
             </p>
-          </Card>
-        )}
+            {company.myRole !== 'MEMBER' && (
+              <Link to="/recruiter/join-requests" className="mt-3 inline-block text-sm font-semibold text-primary hover:underline">
+                Xem yêu cầu tham gia →
+              </Link>
+            )}
+          </section>
+          <section className="rounded-panel border border-line bg-surface p-5 text-sm shadow-panel">
+            <p className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">Hồ sơ của bạn</p>
+            <p className="text-[13px] leading-5 text-muted">Họ tên, chức vụ và số điện thoại hiện với ứng viên khi bạn xử lý đơn.</p>
+            <Link to="/recruiter/profile" className="mt-3 inline-block text-sm font-semibold text-primary hover:underline">
+              Sửa hồ sơ của tôi →
+            </Link>
+          </section>
+        </aside>
       </div>
     </div>
   );

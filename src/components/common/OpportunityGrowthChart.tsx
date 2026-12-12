@@ -1,16 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
-import { marketApi, marketKeys } from '@/services/marketApi';
+import { publicStatsApi, publicStatsKeys } from '@/services/publicStatsApi';
 import { Skeleton } from '@/components/ui/Skeleton';
-import type { OpportunityGrowthPoint } from '@/types/market';
+import { toOpportunityTrend, type TrendPoint } from '@/utils/publicStats';
 
 const WIDTH = 520;
 const HEIGHT = 180;
 const PAD_X = 8;
 const PAD_Y = 16;
+/** Show a day label every N points so 30 labels stay readable. */
+const LABEL_EVERY = 5;
 
 type Point = { x: number; y: number };
 
-function buildPath(points: OpportunityGrowthPoint[]): {
+function buildPath(points: TrendPoint[]): {
   line: string;
   area: string;
   coords: Point[];
@@ -44,25 +46,24 @@ function buildPath(points: OpportunityGrowthPoint[]): {
 
 export function OpportunityGrowthChart() {
   const { data, isPending, isError } = useQuery({
-    queryKey: marketKeys.opportunityGrowth(),
-    queryFn: marketApi.getOpportunityGrowth,
+    queryKey: publicStatsKeys.all,
+    queryFn: publicStatsApi.get,
+    select: toOpportunityTrend,
   });
 
   const chart = data ? buildPath(data.points) : { line: '', area: '', coords: [] };
+  const lastIndex = data ? data.points.length - 1 : -1;
 
   return (
-    <section aria-label="Tăng trưởng cơ hội việc làm" className="flex flex-col p-5">
+    <section aria-label="Số tin đăng mới theo ngày" className="flex flex-col p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-ink-strong">
-            Tăng trưởng cơ hội việc làm
-          </h2>
-          <p className="mt-1 text-xs text-muted">6 tháng gần nhất</p>
+          <h2 className="text-base font-bold text-ink-strong">Tin đăng mới theo ngày</h2>
+          <p className="mt-1 text-xs text-muted">30 ngày gần nhất</p>
         </div>
         {!isPending && !isError && data && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-xs font-bold text-success tabular-nums">
-            <span aria-hidden="true">▲</span>
-            {data.growthPercent.toFixed(1)}%
+          <span className="inline-flex items-center rounded-full bg-primary-soft px-2.5 py-1 text-xs font-bold text-primary tabular-nums">
+            {data.totalLast30Days.toLocaleString('vi-VN')} tin mới
           </span>
         )}
       </div>
@@ -70,13 +71,13 @@ export function OpportunityGrowthChart() {
       <div className="mt-4 flex-1">
         {isPending && <Skeleton className="h-40 w-full" />}
         {isError && (
-          <p className="py-8 text-sm text-muted">Chưa tải được dữ liệu tăng trưởng.</p>
+          <p className="py-8 text-sm text-muted">Chưa tải được dữ liệu tin đăng mới.</p>
         )}
         {!isPending && !isError && data && (
           <>
             <svg
               role="img"
-              aria-label={`Tăng trưởng cơ hội việc làm ${data.growthPercent}% trong 6 tháng`}
+              aria-label={`Số tin đăng mới trong ${data.points.length} ngày gần nhất`}
               viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
               preserveAspectRatio="none"
               className="h-40 w-full"
@@ -113,16 +114,18 @@ export function OpportunityGrowthChart() {
                   key={index}
                   cx={coord.x}
                   cy={coord.y}
-                  r="3.5"
+                  r="2.5"
                   fill="#fff"
                   stroke="#00b14f"
-                  strokeWidth="2"
+                  strokeWidth="1.5"
                 />
               ))}
             </svg>
             <div className="mt-1 flex justify-between text-xs text-muted tabular-nums">
-              {data.points.map((point) => (
-                <span key={point.label}>{point.label}</span>
+              {data.points.map((point, index) => (
+                <span key={index}>
+                  {index % LABEL_EVERY === 0 || index === lastIndex ? point.label : ''}
+                </span>
               ))}
             </div>
           </>

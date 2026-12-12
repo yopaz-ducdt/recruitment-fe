@@ -1,6 +1,6 @@
-# DDAMatch — Frontend (Hệ Thống Tuyển Dụng Tích Hợp AI)
+# EasyJob — Frontend (Hệ Thống Tuyển Dụng Tích Hợp AI)
 
-> Giao diện người dùng cho nền tảng tuyển dụng thông minh **DDAMatch (TalentMatch)**, tích hợp AI phân tích CV, tính điểm tương thích công việc và quản lý quy trình phỏng vấn.
+> Giao diện người dùng cho nền tảng tuyển dụng thông minh **EasyJob**, tích hợp AI phân tích CV, tính điểm tương thích công việc và quản lý quy trình phỏng vấn.
 
 ## 📚 Tài liệu dự án
 

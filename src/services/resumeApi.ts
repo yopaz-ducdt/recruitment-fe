@@ -2,6 +2,7 @@ import { apiClient } from './apiClient';
 import { unwrap } from './apiHelpers';
 import type { PageResponse } from '@/types/api';
 import type {
+  ResumeAnalysisResponse,
   ResumeFileResponse,
   ResumeResponse,
   ResumeUploadResponse,
@@ -12,6 +13,7 @@ export const resumeKeys = {
   lists: () => [...resumeKeys.all, 'list'] as const,
   list: (page: number, size: number) => [...resumeKeys.lists(), page, size] as const,
   fileLink: (id: number) => [...resumeKeys.all, 'file-link', id] as const,
+  analysis: (id: number) => [...resumeKeys.all, 'analysis', id] as const,
 };
 
 export const resumeApi = {
@@ -41,4 +43,16 @@ export const resumeApi = {
   remove: async (id: number): Promise<void> => {
     await apiClient.delete(`/candidate/resumes/${id}`);
   },
+
+  /** GET /api/candidate/resumes/{id}/analysis (UC-22) — 409 while the CV is not analyzed. */
+  getAnalysis: async (id: number): Promise<ResumeAnalysisResponse> =>
+    unwrap(await apiClient.get(`/candidate/resumes/${id}/analysis`)),
+
+  /** PATCH /api/candidate/resumes/{id}/skills — replaces the CV skill list (max 50). */
+  updateSkills: async (id: number, skillIds: number[]): Promise<ResumeAnalysisResponse> =>
+    unwrap(
+      await apiClient.patch(`/candidate/resumes/${id}/skills`, {
+        skills: skillIds.map((skillId) => ({ skillId })),
+      }),
+    ),
 };

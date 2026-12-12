@@ -9,6 +9,8 @@ export interface CandidateProfileResponse {
   headline: string | null;
   phone: string | null;
   address: string | null;
+  avatarUrl: string | null;
+  discoverable: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -18,6 +20,7 @@ export interface UpdateCandidateProfileRequest {
   headline: string;
   phone: string;
   address: string;
+  discoverable: boolean;
 }
 
 export interface CandidatePreferenceResponse {

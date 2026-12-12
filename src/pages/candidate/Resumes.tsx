@@ -1,69 +1,115 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
+import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Spinner } from '@/components/ui/Spinner';
+import { SparkIcon } from '@/components/admin/AdminIcons';
+import { CandidatePanel } from '@/components/candidate/CandidatePanel';
+import { FileIcon } from '@/components/candidate/CandidateIcons';
+import { ResumeAnalysisModal } from '@/components/resume/ResumeAnalysisModal';
 import { resumeApi, resumeKeys } from '@/services/resumeApi';
-import type { ResumeParseStatus, ResumeResponse } from '@/types/resume';
+import type { ResumeResponse } from '@/types/resume';
+import {
+  PARSE_STATUS_META,
+  RESUME_KIND_LABEL,
+  formatFileSize,
+  formatUploadDate,
+  resumeFileKind,
+  validateResumeFile,
+} from '@/utils/resumeFormat';
 import { extractApiErrors } from '@/utils/validation';
 
-const MAX_FILE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_EXTENSIONS = ['.pdf', '.docx'];
+const ACCEPT = '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-const parseStatusLabel: Record<ResumeParseStatus, { text: string; variant: 'neutral' | 'ai' | 'success' | 'danger' }> = {
-  PENDING: { text: 'Chờ AI xử lý', variant: 'neutral' },
-  PROCESSING: { text: 'Đang phân tích', variant: 'ai' },
-  DONE: { text: 'Đã phân tích', variant: 'success' },
-  FAILED: { text: 'Phân tích lỗi', variant: 'danger' },
+const KIND_STYLE: Record<string, string> = {
+  pdf: 'from-[#fdecec] to-[#fff6f5] text-danger',
+  docx: 'from-[#e8f3ff] to-[#f5f9ff] text-[#0b6bcb]',
 };
 
-const formatSize = (bytes: number): string => {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-};
+function UploadTile({
+  isUploading,
+  progress,
+  onPick,
+}: {
+  isUploading: boolean;
+  progress: number | null;
+  onPick: (file: File) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
 
-const formatDate = (value: string): string =>
-  new Date(value).toLocaleString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragging(false);
+    if (isUploading) return;
+    const file = event.dataTransfer.files?.[0];
+    if (file) onPick(file);
+  };
 
-function validateFile(file: File): string | null {
-  const lower = file.name.toLowerCase();
-  if (!ALLOWED_EXTENSIONS.some((extension) => lower.endsWith(extension))) {
-    return 'CV phải là file PDF hoặc Word (.docx).';
-  }
-  if (file.size > MAX_FILE_BYTES) {
-    return 'File CV vượt quá dung lượng cho phép (tối đa 5 MB).';
-  }
-  if (file.size === 0) {
-    return 'Vui lòng chọn file CV để tải lên.';
-  }
-  return null;
+  return (
+    <div
+      onDragOver={(event) => {
+        event.preventDefault();
+        if (!isUploading) setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={handleDrop}
+      className={`flex min-h-64 flex-col items-center justify-center rounded-panel border-2 border-dashed p-5 text-center transition-colors ${
+        dragging ? 'border-primary bg-primary-soft' : 'border-line bg-surface-muted/40 hover:border-primary/60'
+      }`}
+    >
+      <input
+        ref={inputRef}
+        type="file"
+        accept={ACCEPT}
+        className="sr-only"
+        disabled={isUploading}
+        onChange={(event: ChangeEvent<HTMLInputElement>) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = '';
+          if (file) onPick(file);
+        }}
+      />
+      <span className="flex size-14 items-center justify-center rounded-full bg-primary text-2xl font-light text-white">+</span>
+      <p className="mt-3 text-sm font-semibold text-ink-strong">Tải CV mới lên</p>
+      <p className="mt-1 text-xs text-muted">Kéo thả hoặc chọn file PDF, DOCX tối đa 5 MB</p>
+      <Button className="mt-4" size="sm" isLoading={isUploading} onClick={() => inputRef.current?.click()}>
+        Chọn file
+      </Button>
+      {progress !== null && (
+        <div className="mt-4 w-full max-w-48">
+          <div className="h-1.5 overflow-hidden rounded-full bg-surface">
+            <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${progress}%` }} />
+          </div>
+          <p className="mt-1 text-xs text-muted tabular-nums">Đang tải lên {progress}%</p>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function Resumes() {
   const queryClient = useQueryClient();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
+  const [analysisResume, setAnalysisResume] = useState<ResumeResponse | null>(null);
+  const [deleting, setDeleting] = useState<ResumeResponse | null>(null);
 
   const resumesQuery = useQuery({
     queryKey: resumeKeys.list(0, 20),
     queryFn: () => resumeApi.list(0, 20),
+    refetchInterval: (query) =>
+      query.state.data?.items.some((resume) => resume.parseStatus === 'PENDING' || resume.parseStatus === 'PROCESSING')
+        ? 5000
+        : false,
   });
 
-  const invalidate = async () => {
-    await queryClient.invalidateQueries({ queryKey: resumeKeys.lists() });
-  };
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: resumeKeys.lists() });
 
   const upload = useMutation({
     mutationFn: (file: File) => resumeApi.upload(file, setProgress),
@@ -71,10 +117,9 @@ export function Resumes() {
       setProgress(null);
       setNotice(
         result.duplicateOf === null
-          ? 'Tải CV lên thành công.'
-          : 'Tải CV lên thành công. CV này trùng nội dung với một CV bạn đã tải trước đó.',
+          ? 'Tải CV lên thành công. AI sẽ đọc CV trong giây lát.'
+          : 'Đã tải CV lên. CV này giống một CV bạn tải trước đó.',
       );
-      if (inputRef.current) inputRef.current.value = '';
       await invalidate();
     },
     onError: (error) => {
@@ -86,7 +131,7 @@ export function Resumes() {
   const setDefault = useMutation({
     mutationFn: resumeApi.setDefault,
     onSuccess: async () => {
-      setNotice('Đã đặt CV mặc định.');
+      setNotice('Đã đặt CV mặc định. AI sẽ gợi ý việc dựa trên CV này.');
       await invalidate();
     },
   });
@@ -95,168 +140,198 @@ export function Resumes() {
     mutationFn: resumeApi.remove,
     onSuccess: async () => {
       setNotice('Đã xóa CV.');
+      setDeleting(null);
       await invalidate();
     },
+    onError: () => setDeleting(null),
   });
 
   const openFile = useMutation({
     mutationFn: resumeApi.getFileLink,
-    onSuccess: ({ url }) => {
-      window.open(url, '_blank', 'noopener,noreferrer');
-    },
+    onSuccess: ({ url }) => window.open(url, '_blank', 'noopener,noreferrer'),
   });
 
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0];
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const handlePick = (file: File) => {
     setFileError(null);
     setNotice(null);
-    if (!file) return;
-
-    const error = validateFile(file);
+    const error = validateResumeFile(file);
     if (error) {
       setFileError(error);
-      event.currentTarget.value = '';
       return;
     }
     upload.mutate(file);
   };
 
   const resumes = resumesQuery.data?.items ?? [];
-  const atLimit = resumes.length >= 10;
+  const processing = resumes.filter((resume) => resume.parseStatus === 'PENDING' || resume.parseStatus === 'PROCESSING').length;
+  const actionError = setDefault.error ?? remove.error ?? openFile.error;
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-            Không gian ứng viên
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">CV của tôi</h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted">
-            Tải lên PDF hoặc DOCX (tối đa 5 MB, tối đa 10 CV). CV mặc định được dùng khi ứng tuyển.
-          </p>
-        </div>
-
-        <div className="flex flex-col items-start gap-2 sm:items-end">
+    <CandidatePanel
+      title="CV của tôi"
+      description="CV mặc định được chọn sẵn khi bạn ứng tuyển và dùng để AI gợi ý việc làm."
+      action={
+        <>
           <input
-            ref={inputRef}
+            ref={uploadInputRef}
             type="file"
-            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            accept={ACCEPT}
             className="sr-only"
-            id="resume-upload"
-            onChange={handleFileChange}
-            disabled={upload.isPending || atLimit}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = '';
+              if (file) handlePick(file);
+            }}
           />
-          <Button
-            onClick={() => inputRef.current?.click()}
-            isLoading={upload.isPending}
-            disabled={atLimit}
-          >
+          <Button size="sm" isLoading={upload.isPending} onClick={() => uploadInputRef.current?.click()}>
             + Tải CV lên
           </Button>
-          {atLimit && (
-            <p className="text-xs text-muted">Đã đạt giới hạn 10 CV. Xóa bớt để tải CV mới.</p>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {fileError && <Alert type="error" message={fileError} />}
+        {notice && <Alert type="success" message={notice} />}
+        {actionError && <Alert type="error" message={extractApiErrors(actionError).generalError ?? actionError.message} />}
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[15px] font-bold text-ink-strong">
+            CV đã tải lên <span className="font-normal text-muted tabular-nums">({resumes.length}/10)</span>
+          </h2>
+          {processing > 0 && (
+            <span className="flex items-center gap-1.5 text-xs text-muted">
+              <Spinner size="sm" /> AI đang đọc {processing} CV
+            </span>
           )}
         </div>
-      </header>
 
-      {progress !== null && (
-        <div className="space-y-1.5">
-          <div className="h-2 overflow-hidden rounded-full bg-surface-muted">
-            <div
-              className="h-full rounded-full bg-primary transition-[width] duration-200"
-              style={{ width: `${progress}%` }}
-            />
+        {resumesQuery.isPending ? (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 3 }, (_, index) => (
+              <Skeleton key={index} className="h-64 rounded-panel" />
+            ))}
           </div>
-          <p className="text-xs text-muted">Đang tải lên... {progress}%</p>
-        </div>
-      )}
-
-      {fileError && <Alert type="error" message={fileError} />}
-      {notice && <Alert type="success" message={notice} />}
-      {setDefault.error && <Alert type="error" message={setDefault.error.message} />}
-      {remove.error && <Alert type="error" message={remove.error.message} />}
-      {openFile.error && <Alert type="error" message={openFile.error.message} />}
-
-      {resumesQuery.isPending ? (
-        <div className="space-y-3">
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-      ) : resumesQuery.error ? (
-        <Alert type="error" message={resumesQuery.error.message} />
-      ) : resumes.length === 0 ? (
-        <Card className="py-12 text-center">
-          <h2 className="font-semibold text-ink">Bạn chưa có CV nào</h2>
-          <p className="mt-2 text-sm text-muted">
-            Tải lên CV đầu tiên để bắt đầu ứng tuyển và nhận phân tích từ AI.
-          </p>
-        </Card>
-      ) : (
-        <div className="grid gap-3">
-          {resumes.map((resume: ResumeResponse) => {
-            const parse = parseStatusLabel[resume.parseStatus];
-            const isActing =
-              (setDefault.isPending && setDefault.variables === resume.id) ||
-              (remove.isPending && remove.variables === resume.id) ||
-              (openFile.isPending && openFile.variables === resume.id);
-            return (
-              <Card key={resume.id} className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="truncate text-sm font-semibold text-ink">
-                      {resume.originalFilename}
-                    </span>
-                    {resume.isDefault && <Badge variant="primary">Mặc định</Badge>}
-                    <Badge variant={parse.variant}>{parse.text}</Badge>
-                  </div>
-                  <p className="text-xs text-muted tabular-nums">
-                    {formatSize(resume.sizeBytes)} • Tải lên {formatDate(resume.createdAt)}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
+        ) : resumesQuery.error ? (
+          <Alert type="error" message={resumesQuery.error.message} />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {resumes.map((resume) => {
+              const kind = resumeFileKind(resume.contentType, resume.originalFilename);
+              const parse = PARSE_STATUS_META[resume.parseStatus];
+              const busy = resume.parseStatus === 'PENDING' || resume.parseStatus === 'PROCESSING';
+              return (
+                <article
+                  key={resume.id}
+                  className={`group flex flex-col overflow-hidden rounded-panel border bg-surface transition-[border-color,box-shadow] hover:shadow-panel-hover ${
+                    resume.isDefault ? 'border-primary ring-2 ring-primary/15' : 'border-line hover:border-primary/50'
+                  }`}
+                >
+                  <button
+                    type="button"
                     onClick={() => openFile.mutate(resume.id)}
-                    isLoading={openFile.isPending && openFile.variables === resume.id}
-                    disabled={isActing}
+                    className={`relative flex h-32 items-center justify-center bg-linear-to-br ${KIND_STYLE[kind] ?? 'from-surface-muted to-surface text-muted'}`}
+                    aria-label={`Xem ${resume.originalFilename}`}
                   >
-                    Xem file
-                  </Button>
-                  {!resume.isDefault && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setDefault.mutate(resume.id)}
-                      isLoading={setDefault.isPending && setDefault.variables === resume.id}
-                      disabled={isActing}
-                    >
-                      Đặt mặc định
-                    </Button>
-                  )}
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    onClick={() => remove.mutate(resume.id)}
-                    isLoading={remove.isPending && remove.variables === resume.id}
-                    disabled={isActing}
-                  >
-                    Xóa
-                  </Button>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+                    <FileIcon className="size-12 opacity-80" />
+                    <span className="absolute right-3 bottom-3 rounded-sm bg-surface px-1.5 py-0.5 text-[10px] font-bold">
+                      {RESUME_KIND_LABEL[kind]}
+                    </span>
+                    {resume.isDefault && (
+                      <span className="absolute top-3 left-3 rounded-full bg-primary px-2.5 py-1 text-[11px] font-semibold text-white">
+                        ★ CV mặc định
+                      </span>
+                    )}
+                    {openFile.isPending && openFile.variables === resume.id && (
+                      <span className="absolute inset-0 flex items-center justify-center bg-surface/60">
+                        <Spinner />
+                      </span>
+                    )}
+                  </button>
+                  <div className="flex flex-1 flex-col gap-2 p-4">
+                    <p className="line-clamp-2 text-sm font-semibold break-all text-ink-strong" title={resume.originalFilename}>
+                      {resume.originalFilename}
+                    </p>
+                    <p className="text-xs text-muted tabular-nums">
+                      {formatFileSize(resume.sizeBytes)} · {formatUploadDate(resume.createdAt)}
+                    </p>
+                    <div className="flex items-center gap-1.5">
+                      {busy && <Spinner size="sm" />}
+                      <Badge variant={parse.variant}>{parse.label}</Badge>
+                    </div>
+                    <div className="mt-auto flex flex-wrap gap-1.5 border-t border-line pt-3">
+                      {resume.parseStatus === 'DONE' && (
+                        <Button size="sm" variant="secondary" onClick={() => setAnalysisResume(resume)}>
+                          <SparkIcon className="size-4" /> Phân tích AI
+                        </Button>
+                      )}
+                      {!resume.isDefault && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          isLoading={setDefault.isPending && setDefault.variables === resume.id}
+                          onClick={() => setDefault.mutate(resume.id)}
+                        >
+                          Đặt mặc định
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="ml-auto text-danger hover:bg-danger-soft hover:text-danger"
+                        onClick={() => {
+                          remove.reset();
+                          setDeleting(resume);
+                        }}
+                      >
+                        Xóa
+                      </Button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+            {resumes.length < 10 && <UploadTile isUploading={upload.isPending} progress={progress} onPick={handlePick} />}
+          </div>
+        )}
 
-      {openFile.isPending && (
-        <p className="flex items-center gap-2 text-xs text-muted">
-          <Spinner size="sm" /> Đang tạo liên kết xem CV (hết hạn sau 5 phút)...
+        <div className="flex gap-3 rounded-panel border border-primary/20 bg-primary-soft p-4 text-[13px] leading-6 text-ink">
+          <SparkIcon className="mt-0.5 size-5 shrink-0 text-primary" />
+          <p>
+            Sau khi tải lên, AI đọc CV để lấy kỹ năng, học vấn và kinh nghiệm. Bạn có thể sửa kỹ năng AI đọc sai trong mục
+            <span className="font-semibold"> Phân tích AI</span>. CV càng rõ ràng, gợi ý việc càng chính xác.
+          </p>
+        </div>
+      </div>
+
+      <ResumeAnalysisModal open={analysisResume !== null} resume={analysisResume} onClose={() => setAnalysisResume(null)} />
+
+      <Modal
+        open={deleting !== null}
+        onClose={() => !remove.isPending && setDeleting(null)}
+        title="Xóa CV"
+        description={deleting?.originalFilename}
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setDeleting(null)} disabled={remove.isPending}>
+              Hủy
+            </Button>
+            <Button variant="danger" isLoading={remove.isPending} onClick={() => deleting && remove.mutate(deleting.id)}>
+              Xóa CV
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm leading-6 text-muted">
+          CV đã dùng để ứng tuyển vẫn được nhà tuyển dụng xem trong đơn cũ.
+          {deleting?.isDefault ? ' Đây là CV mặc định, CV mới nhất còn lại sẽ thành mặc định.' : ''}
         </p>
-      )}
-    </div>
+      </Modal>
+    </CandidatePanel>
   );
 }

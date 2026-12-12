@@ -1,36 +1,70 @@
-import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
+import { savedJobApi, savedJobKeys } from '@/services/interactionApi';
 
-const STORAGE_KEY = 'recruitment_saved_job_ids';
+const PAGE_SIZE = 50;
 
-const readSaved = (): number[] => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((item): item is number => typeof item === 'number') : [];
-  } catch {
-    return [];
-  }
-};
-
-/**
- * Preview-only saved-job state until Phase 9 (`/api/candidate/saved-jobs`) ships.
- * Keeps bookmarks across reloads without claiming a backend session.
- */
 export function useSavedJobs() {
-  const [savedIds, setSavedIds] = useState<number[]>(readSaved);
+  const { user, isAuthenticated } = useAuth();
+  const isCandidate = isAuthenticated && user?.role === 'CANDIDATE';
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  const toggleSave = (jobId: number) => {
-    setSavedIds((previous) => {
-      const next = previous.includes(jobId)
-        ? previous.filter((id) => id !== jobId)
-        : [...previous, jobId];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      return next;
-    });
+  const listQuery = useQuery({
+    queryKey: savedJobKeys.list(0, PAGE_SIZE),
+    queryFn: () => savedJobApi.list(0, PAGE_SIZE),
+    enabled: isCandidate,
+    staleTime: 60_000,
+  });
+
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({ queryKey: savedJobKeys.all });
   };
 
-  const isSaved = (jobId: number) => savedIds.includes(jobId);
+  const save = useMutation({
+    mutationFn: savedJobApi.save,
+    onSuccess: invalidate,
+    onError: invalidate,
+  });
 
-  return { savedIds, toggleSave, isSaved };
+  const unsave = useMutation({
+    mutationFn: savedJobApi.unsave,
+    onSuccess: invalidate,
+    onError: invalidate,
+  });
+
+  const savedIds = listQuery.data?.items.map((item) => item.job.id) ?? [];
+  const savedIdSet = new Set(savedIds);
+
+  const toggleSave = (jobId: number) => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: location } });
+      return;
+    }
+    if (
+      !isCandidate ||
+      listQuery.isPending ||
+      listQuery.isError ||
+      save.isPending ||
+      unsave.isPending
+    ) {
+      return;
+    }
+    if (savedIdSet.has(jobId)) {
+      unsave.mutate(jobId);
+    } else {
+      save.mutate(jobId);
+    }
+  };
+
+  return {
+    savedIds,
+    toggleSave,
+    isSaved: (jobId: number) => savedIdSet.has(jobId),
+    canSave: isCandidate && !listQuery.isError,
+    isToggling: save.isPending || unsave.isPending,
+    savedJobsQuery: listQuery,
+  };
 }

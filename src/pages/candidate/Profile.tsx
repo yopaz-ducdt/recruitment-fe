@@ -1,11 +1,12 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { CandidatePageHeader } from '@/components/candidate/CandidatePageHeader';
+import { ImageUploadButton } from '@/components/common/ImageUploadButton';
 import { candidateApi, candidateKeys } from '@/services/candidateApi';
 import type { ApiErrorResponse } from '@/types/api';
 import type {
@@ -18,6 +19,57 @@ const isProfileMissing = (error: unknown): boolean =>
   isAxiosError<ApiErrorResponse>(error) &&
   error.response?.status === 404 &&
   error.response.data?.code === 'CANDIDATE_PROFILE_NOT_FOUND';
+
+function SectionCard({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="rounded-panel border border-line bg-surface p-5 shadow-panel sm:p-6">
+      <div className="border-b border-line pb-3">
+        <h2 className="text-base font-bold text-ink-strong">{title}</h2>
+        {description && <p className="mt-1 text-[13px] text-muted">{description}</p>}
+      </div>
+      <div className="pt-4">{children}</div>
+    </section>
+  );
+}
+
+function AvatarSection({
+  profile,
+  isPending,
+  error,
+  onSelect,
+}: {
+  profile: CandidateProfileResponse;
+  isPending: boolean;
+  error: string | null;
+  onSelect: (file: File) => void;
+}) {
+  const initial = profile.fullName.trim().charAt(0).toUpperCase();
+  return (
+    <SectionCard
+      title="Ảnh đại diện"
+      description="Ảnh hiển thị trên hồ sơ của bạn. Dùng PNG, JPG hoặc WebP, tối đa 2 MB."
+    >
+      <div className="flex flex-wrap items-center gap-5">
+        <span className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-primary-soft text-2xl font-bold text-primary">
+          {profile.avatarUrl ? (
+            <img src={profile.avatarUrl} alt="Ảnh đại diện" className="size-full object-cover" />
+          ) : (
+            initial
+          )}
+        </span>
+        <ImageUploadButton label="Tải ảnh lên" isPending={isPending} error={error} onSelect={onSelect} />
+      </div>
+    </SectionCard>
+  );
+}
 
 function ProfileForm({
   initialValue,
@@ -36,6 +88,7 @@ function ProfileForm({
   const [headline, setHeadline] = useState(initialValue?.headline ?? '');
   const [phone, setPhone] = useState(initialValue?.phone ?? '');
   const [address, setAddress] = useState(initialValue?.address ?? '');
+  const [discoverable, setDiscoverable] = useState(initialValue?.discoverable ?? false);
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -64,46 +117,48 @@ function ProfileForm({
       headline: headline.trim(),
       phone: phone.trim(),
       address: address.trim(),
+      discoverable,
     });
   };
 
   const errors = { ...fieldErrors, ...localErrors };
 
   return (
-    <Card>
-      <div className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-wide text-primary">Hồ sơ</p>
-        <h2 className="mt-1 text-xl font-semibold text-ink">
-          {initialValue ? 'Thông tin cá nhân' : 'Tạo hồ sơ ứng viên'}
-        </h2>
-        <p className="mt-1 text-sm text-muted">
-          Thông tin này hiển thị với nhà tuyển dụng khi bạn ứng tuyển.
-        </p>
-      </div>
+    <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+      {error && <Alert type="error" message={error} />}
 
-      {error && <Alert type="error" message={error} className="mb-5" />}
+      <SectionCard
+        title="Thông tin cá nhân"
+        description="Thông tin này hiển thị với nhà tuyển dụng khi bạn ứng tuyển."
+      >
+        <div className="space-y-4">
+          <Input
+            label="Họ và tên"
+            name="fullName"
+            required
+            autoComplete="name"
+            maxLength={150}
+            value={fullName}
+            error={errors.fullName}
+            onChange={(e) => setFullName(e.target.value)}
+          />
+          <Input
+            label="Tiêu đề hồ sơ"
+            name="headline"
+            maxLength={200}
+            placeholder="e.g. Frontend Engineer với 3 năm kinh nghiệm React"
+            hint="Tối đa 200 ký tự, giúp nhà tuyển dụng hiểu nhanh về bạn"
+            value={headline}
+            error={errors.headline}
+            onChange={(e) => setHeadline(e.target.value)}
+          />
+        </div>
+      </SectionCard>
 
-      <form className="space-y-5" onSubmit={handleSubmit} noValidate>
-        <Input
-          label="Họ và tên"
-          name="fullName"
-          required
-          autoComplete="name"
-          maxLength={150}
-          value={fullName}
-          error={errors.fullName}
-          onChange={(e) => setFullName(e.target.value)}
-        />
-        <Input
-          label="Tiêu đề hồ sơ"
-          name="headline"
-          maxLength={200}
-          placeholder="e.g. Frontend Engineer với 3 năm kinh nghiệm React"
-          hint="Tối đa 200 ký tự"
-          value={headline}
-          error={errors.headline}
-          onChange={(e) => setHeadline(e.target.value)}
-        />
+      <SectionCard
+        title="Thông tin liên hệ"
+        description="Dùng để nhà tuyển dụng liên hệ khi bạn ứng tuyển thành công."
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
             label="Số điện thoại"
@@ -125,11 +180,35 @@ function ProfileForm({
             onChange={(e) => setAddress(e.target.value)}
           />
         </div>
-        <Button type="submit" isLoading={isPending}>
+
+        <label className="mt-4 flex cursor-pointer items-start justify-between gap-4 rounded-panel border border-line p-4">
+          <span className="min-w-0">
+            <span className="block text-sm font-medium text-ink">
+              Cho phép nhà tuyển dụng tìm thấy hồ sơ
+            </span>
+            <span className="mt-1 block text-xs leading-5 text-muted">
+              Khi bật, hồ sơ và CV mặc định của bạn có thể xuất hiện trong danh sách ứng viên phù
+              hợp với tin tuyển dụng. Thông tin liên hệ chỉ được chia sẻ khi bạn ứng tuyển.
+            </span>
+          </span>
+          <span className="pt-0.5">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={discoverable}
+              onChange={(event) => setDiscoverable(event.currentTarget.checked)}
+              className="size-5 cursor-pointer accent-primary"
+            />
+          </span>
+        </label>
+      </SectionCard>
+
+      <div className="flex items-center justify-end gap-3">
+        <Button type="submit" isLoading={isPending} className="rounded-full px-6">
           {initialValue ? 'Lưu hồ sơ' : 'Tạo hồ sơ'}
         </Button>
-      </form>
-    </Card>
+      </div>
+    </form>
   );
 }
 
@@ -138,6 +217,7 @@ export function CandidateProfile() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
 
   const profileQuery = useQuery({
     queryKey: candidateKeys.profile(),
@@ -152,6 +232,7 @@ export function CandidateProfile() {
     mutationFn: candidateApi.saveProfile,
     onSuccess: (profile) => {
       queryClient.setQueryData(candidateKeys.profile(), profile);
+      void queryClient.invalidateQueries({ queryKey: candidateKeys.all });
       setFormError(null);
       setFieldErrors({});
       setSavedMessage('Đã lưu hồ sơ ứng viên.');
@@ -163,11 +244,21 @@ export function CandidateProfile() {
     },
   });
 
+  const uploadAvatar = useMutation({
+    mutationFn: candidateApi.uploadAvatar,
+    onSuccess: (profile) => {
+      queryClient.setQueryData(candidateKeys.profile(), profile);
+      setAvatarError(null);
+      setSavedMessage('Đã cập nhật ảnh đại diện.');
+    },
+    onError: (err) => setAvatarError(extractApiErrors(err).generalError),
+  });
+
   if (profileQuery.isPending) {
     return (
       <div className="space-y-4">
         <Skeleton className="h-9 w-64" />
-        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-72 w-full max-w-3xl rounded-panel" />
       </div>
     );
   }
@@ -179,16 +270,11 @@ export function CandidateProfile() {
   const initialValue = hasProfile ? profileQuery.data : null;
 
   return (
-    <div className="space-y-6">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-          Không gian ứng viên
-        </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Hồ sơ ứng viên</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted">
-          Cập nhật thông tin cá nhân dùng cho hoạt động ứng tuyển của bạn.
-        </p>
-      </header>
+    <div className="space-y-5">
+      <CandidatePageHeader
+        title="Hồ sơ ứng viên"
+        description="Cập nhật thông tin cá nhân dùng cho hoạt động ứng tuyển của bạn."
+      />
 
       {profileMissing && (
         <Alert
@@ -198,9 +284,17 @@ export function CandidateProfile() {
       )}
       {savedMessage && <Alert type="success" message={savedMessage} />}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_0.6fr]">
+      <div className="max-w-3xl">
+        {initialValue && (
+          <AvatarSection
+            profile={initialValue}
+            isPending={uploadAvatar.isPending}
+            error={avatarError}
+            onSelect={(file) => uploadAvatar.mutate(file)}
+          />
+        )}
         <ProfileForm
-          key={initialValue?.updatedAt ?? 'new-profile'}
+          key={hasProfile ? 'profile' : 'new-profile'}
           initialValue={initialValue}
           isPending={saveProfile.isPending}
           error={formError ?? undefined}
@@ -208,31 +302,6 @@ export function CandidateProfile() {
           onSubmit={(payload) => saveProfile.mutate(payload)}
         />
 
-        <Card>
-          <h2 className="text-sm font-semibold text-ink">Tài khoản</h2>
-          <dl className="mt-4 space-y-3 text-sm">
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-muted">Email</dt>
-              <dd className="mt-0.5 break-all text-ink">
-                {initialValue?.email ?? '—'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-muted">Trạng thái hồ sơ</dt>
-              <dd className="mt-0.5 text-ink">
-                {initialValue ? 'Đã tạo' : 'Chưa tạo'}
-              </dd>
-            </div>
-            {initialValue?.updatedAt && (
-              <div>
-                <dt className="text-xs uppercase tracking-wide text-muted">Cập nhật</dt>
-                <dd className="mt-0.5 text-ink">
-                  {new Date(initialValue.updatedAt).toLocaleString('vi-VN')}
-                </dd>
-              </div>
-            )}
-          </dl>
-        </Card>
       </div>
     </div>
   );

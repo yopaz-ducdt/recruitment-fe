@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { marketApi, marketKeys } from '@/services/marketApi';
+import { publicStatsApi, publicStatsKeys } from '@/services/publicStatsApi';
+import { toRecruitmentDemand } from '@/utils/publicStats';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 const COLORS = ['#00b14f', '#15bf61', '#57d991', '#9ce8bf', '#d5f5e3'];
@@ -9,8 +10,9 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export function RecruitmentDemandChart() {
   const { data, isPending, isError } = useQuery({
-    queryKey: marketKeys.recruitmentDemand(),
-    queryFn: marketApi.getRecruitmentDemand,
+    queryKey: publicStatsKeys.all,
+    queryFn: publicStatsApi.get,
+    select: toRecruitmentDemand,
   });
 
   const slices = data?.slices ?? [];

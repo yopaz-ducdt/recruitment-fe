@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { candidateApi, candidateKeys } from '@/services/candidateApi';
+import { useAuth } from '@/hooks/useAuth';
+import { notificationCenterPath } from '@/utils/notificationFormat';
 import type {
   NotificationSettingsResponse,
   UpdateNotificationSettingsRequest,
@@ -97,6 +100,7 @@ function SettingsForm({
 
 export function NotificationSettings() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -143,6 +147,14 @@ export function NotificationSettings() {
         <p className="mt-2 max-w-2xl text-sm text-muted">
           Chọn cách bạn muốn nhận thông báo từ hệ thống.
         </p>
+        {user && (
+          <Link
+            to={notificationCenterPath[user.role]}
+            className="mt-2 inline-block text-sm font-semibold text-primary hover:text-primary-strong"
+          >
+            Mở trung tâm thông báo →
+          </Link>
+        )}
       </header>
 
       {settings.updatedAt === null && (
