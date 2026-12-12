@@ -86,7 +86,7 @@ export function CompanyForm({
           title="Thông tin doanh nghiệp"
           description="Quản trị viên dùng tên và mã số thuế để xác minh doanh nghiệp."
         >
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Input
                 name="name"
@@ -170,7 +170,7 @@ export function CompanyForm({
             title="Người đại diện"
             description="Bạn sẽ là chủ sở hữu công ty trên EasyJob. Thông tin này tạo hồ sơ nhà tuyển dụng của bạn."
           >
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <Input
                   name="fullName"

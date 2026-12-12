@@ -73,7 +73,7 @@ export function AdminEvaluation() {
       {errorMessage && <Alert type="error" message={errorMessage} />}
 
       {query.isPending && (
-        <div className="grid gap-4 md:grid-cols-3" aria-busy="true">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3" aria-busy="true">
           {Array.from({ length: 3 }).map((_, index) => (
             <Skeleton key={index} className="h-32 rounded-panel" />
           ))}
@@ -95,7 +95,7 @@ export function AdminEvaluation() {
             <Badge variant="neutral">K = {result.k}</Badge>
           </Card>
 
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <MetricCard
               label="Precision@K"
               value={result.precisionAtK}
@@ -114,7 +114,7 @@ export function AdminEvaluation() {
           </div>
 
           <Card padding="md">
-            <dl className="grid gap-4 sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <dt className="text-sm text-muted">Số mẫu đánh giá</dt>
                 <dd className="mt-1 text-xl font-bold tabular-nums text-ink-strong">

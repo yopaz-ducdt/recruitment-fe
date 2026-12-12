@@ -96,7 +96,7 @@ export const JobList = () => {
 
           {jobsQuery.isPending && (
             <div
-              className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
               aria-busy="true"
               aria-label="Đang tải việc làm"
             >
@@ -155,7 +155,7 @@ export const JobList = () => {
 
           {jobsQuery.isSuccess && jobsQuery.data.items.length > 0 && (
             <>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {jobsQuery.data.items.map((job) => (
                   <JobCard
                     key={job.id}
@@ -190,7 +190,7 @@ export const JobList = () => {
           className="overflow-hidden rounded-hero border border-line bg-surface shadow-panel"
         >
           <JobMarketBanner />
-          <div className="grid divide-y divide-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+          <div className="grid grid-cols-1 divide-y divide-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
             <OpportunityGrowthChart />
             <RecruitmentDemandChart />
           </div>

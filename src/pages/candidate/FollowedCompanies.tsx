@@ -47,7 +47,7 @@ export function FollowedCompanies() {
         {unfollowError && <Alert type="error" message={unfollowError} />}
 
         {query.isPending ? (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Skeleton className="h-44 rounded-panel" />
             <Skeleton className="h-44 rounded-panel" />
           </div>
@@ -64,7 +64,7 @@ export function FollowedCompanies() {
             }
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {result.items.map((item) => {
               const { company } = item;
               return (

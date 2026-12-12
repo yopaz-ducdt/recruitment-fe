@@ -107,7 +107,7 @@ export const AdminUsers = () => {
 
         <fieldset>
           <legend className="mb-2 text-sm font-medium text-ink">Trạng thái mới</legend>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {STATUS_OPTIONS.map((option) => {
               const active = option.value === status;
               return (

@@ -309,7 +309,7 @@ export function CompanyApprovals() {
             )}
             <section>
               <h3 className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">Thông tin doanh nghiệp</h3>
-              <dl className="grid gap-4 sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <DetailField label="Mã số thuế">{detail.taxCode}</DetailField>
                 <DetailField label="Ngành">{detail.industry || '—'}</DetailField>
                 <DetailField label="Quy mô">{detail.sizeRange || '—'}</DetailField>
@@ -330,7 +330,7 @@ export function CompanyApprovals() {
             </section>
             <section>
               <h3 className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">Người tạo</h3>
-              <dl className="grid gap-4 sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <DetailField label="Họ tên">{detail.owner?.fullName ?? '—'}</DetailField>
                 <DetailField label="Số điện thoại">{detail.owner?.phone || '—'}</DetailField>
                 <DetailField label="Email" wide>
@@ -340,7 +340,7 @@ export function CompanyApprovals() {
             </section>
             <section>
               <h3 className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">Mốc thời gian</h3>
-              <dl className="grid gap-4 sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <DetailField label="Ngày gửi">{formatAdminDateTime(detail.createdAt)}</DetailField>
                 <DetailField label="Cập nhật">{formatAdminDateTime(detail.updatedAt)}</DetailField>
                 <DetailField label="Ngày xác minh">{formatAdminDateTime(detail.verifiedAt)}</DetailField>

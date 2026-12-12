@@ -22,7 +22,7 @@ const formatValue = (value: unknown): string => {
 
 function DetailsTable({ details }: { details: Record<string, unknown> }) {
   return (
-    <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[minmax(140px,max-content)_1fr]">
+    <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-[minmax(140px,max-content)_1fr]">
       {Object.entries(details).map(([key, value]) => (
         <div key={key} className="contents">
           <dt className="font-mono text-xs text-muted">{key}</dt>

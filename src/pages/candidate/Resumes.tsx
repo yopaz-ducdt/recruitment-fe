@@ -212,7 +212,7 @@ export function Resumes() {
         </div>
 
         {resumesQuery.isPending ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 3 }, (_, index) => (
               <Skeleton key={index} className="h-64 rounded-panel" />
             ))}
@@ -220,7 +220,7 @@ export function Resumes() {
         ) : resumesQuery.error ? (
           <Alert type="error" message={resumesQuery.error.message} />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {resumes.map((resume) => {
               const kind = resumeFileKind(resume.contentType, resume.originalFilename);
               const parse = PARSE_STATUS_META[resume.parseStatus];
