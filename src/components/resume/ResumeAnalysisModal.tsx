@@ -138,7 +138,7 @@ function ObjectEntries({ data, depth }: { data: Record<string, unknown>; depth: 
   return (
     <dl className="space-y-2">
       {entries.map(([key, value]) => (
-        <div key={key} className="grid gap-0.5 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-3">
+        <div key={key} className="grid grid-cols-1 gap-0.5 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-3">
           <dt className="text-[12px] font-medium text-muted">{labelOf(key)}</dt>
           <dd className="min-w-0">
             <ValueBlock value={value} depth={depth} />
@@ -159,7 +159,7 @@ function AnalysisContent({ analysis }: { analysis: ResumeAnalysisResponse }) {
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-panel border border-line bg-surface-muted/50 p-3.5">
           <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
             Độ tin cậy phân tích

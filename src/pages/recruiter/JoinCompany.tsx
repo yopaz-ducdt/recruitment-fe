@@ -92,7 +92,7 @@ export function JoinCompany() {
         />
       )}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="overflow-hidden rounded-panel border border-line bg-surface shadow-panel">
           <div className="border-b border-line p-4">
             <label className="relative block">
@@ -211,7 +211,7 @@ export function JoinCompany() {
         <form key={selected?.id} onSubmit={handleSubmit} noValidate className="space-y-4">
           {formError && <Alert type="error" message={formError} />}
           <Input name="fullName" label="Họ và tên" required maxLength={150} autoComplete="name" />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input name="jobTitle" label="Chức vụ" maxLength={120} placeholder="VD: Chuyên viên tuyển dụng" />
             <Input name="phone" label="Số điện thoại" type="tel" maxLength={30} autoComplete="tel" />
           </div>

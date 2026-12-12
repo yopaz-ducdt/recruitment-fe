@@ -68,7 +68,11 @@ export function RecruiterSetup() {
     onSuccess: async () => {
       setLogoError(null);
       setNotice('Đã cập nhật logo công ty.');
-      await queryClient.invalidateQueries({ queryKey: foundationKeys.company() });
+      // The header reads the logo from the recruiter profile, so it must refresh too.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: foundationKeys.company() }),
+        queryClient.invalidateQueries({ queryKey: foundationKeys.recruiterProfile() }),
+      ]);
     },
     onError: (err) => setLogoError(extractApiErrors(err).generalError),
   });
@@ -97,7 +101,7 @@ export function RecruiterSetup() {
           description="Tạo hồ sơ công ty để bắt đầu tuyển dụng. Bạn sẽ là chủ sở hữu và có thể duyệt đồng nghiệp tham gia sau."
         />
         {notice && <Alert type="success" message={notice} />}
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
           <CompanyForm
             company={null}
             initialFullName=""
@@ -177,7 +181,7 @@ export function RecruiterSetup() {
         <Alert type="warning" title="Ghi chú từ quản trị viên" message={company.reviewNote} />
       )}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <CompanyForm
           key={`${company.id}-${company.status}`}
           company={company}

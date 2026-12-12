@@ -86,7 +86,7 @@ function SettingRow({
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="grid gap-3 px-5 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,320px)] md:items-start md:gap-6"
+      className="grid grid-cols-1 gap-3 px-5 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,320px)] md:items-start md:gap-6"
     >
       <div className="min-w-0">
         <label htmlFor={`setting-${setting.key}`} className="text-sm font-semibold text-ink-strong">

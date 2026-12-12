@@ -89,7 +89,7 @@ function ProfileSummary() {
 
 /** Two-column account area: TopCV-style menu on the left, page on the right. */
 export const CandidateAccountLayout: React.FC = () => (
-  <div className="grid items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+  <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
     <aside className="hidden overflow-hidden rounded-panel border border-line bg-surface shadow-panel lg:sticky lg:top-20 lg:block">
       <ProfileSummary />
       <nav aria-label="Menu tài khoản ứng viên" className="space-y-4 p-3">

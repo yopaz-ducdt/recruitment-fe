@@ -58,7 +58,13 @@ export const Login: React.FC = () => {
         RECRUITER: '/recruiter/dashboard',
         CANDIDATE: '/jobs',
       }[profile.role];
-      navigate(from ?? roleHome, { replace: true });
+      // Guest links on public pages send their own path as "from" (e.g. /jobs), so only honor it inside the role's area.
+      const isAllowedFrom = (path: string) => {
+        if (profile.role === 'RECRUITER') return path.startsWith('/recruiter');
+        if (profile.role === 'ADMIN') return path.startsWith('/admin');
+        return !path.startsWith('/recruiter') && !path.startsWith('/admin');
+      };
+      navigate(from && isAllowedFrom(from) ? from : roleHome, { replace: true });
     } catch (err) {
       const extracted = extractApiErrors(err);
       setGeneralError(extracted.generalError);

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { tokenStorage } from '@/services/apiClient';
 import { authApi } from '@/services/authApi';
 import type { LoginRequest, MeResponse } from '@/types/auth';
@@ -7,6 +8,19 @@ import { AuthContext } from './authContextDef';
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<MeResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(() => !!tokenStorage.getAccessToken());
+  // Query keys are not scoped by user, so the cache must be emptied whenever the signed-in account changes.
+  const queryClient = useQueryClient();
+
+  // Registered on its own so it also works when the app was opened without a token.
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      queryClient.clear();
+      setUser(null);
+    };
+
+    window.addEventListener('auth:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
+  }, [queryClient]);
 
   useEffect(() => {
     const token = tokenStorage.getAccessToken();
@@ -28,14 +42,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (isMounted) setIsLoading(false);
       });
 
-    const handleUnauthorized = () => {
-      setUser(null);
-    };
-
-    window.addEventListener('auth:unauthorized', handleUnauthorized);
     return () => {
       isMounted = false;
-      window.removeEventListener('auth:unauthorized', handleUnauthorized);
     };
   }, []);
 
@@ -45,6 +53,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const tokens = await authApi.login(credentials);
       tokenStorage.setTokens(tokens);
       const profile = await authApi.getMe();
+      queryClient.clear();
       setUser(profile);
       return profile;
     } finally {
@@ -62,6 +71,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Ignore network errors during logout
     } finally {
       tokenStorage.clearTokens();
+      queryClient.clear();
       setUser(null);
     }
   };

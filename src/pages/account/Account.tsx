@@ -106,7 +106,7 @@ export function Account() {
       {formError && <Alert type="error" message={formError} />}
       {logoutAll.error && <Alert type="error" message={logoutAll.error.message} />}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Card>
           <h2 className="text-base font-bold text-ink-strong">Đổi mật khẩu</h2>
           <p className="mt-1 text-[13px] text-muted">
@@ -124,7 +124,7 @@ export function Account() {
               error={fieldErrors.currentPassword}
               onChange={(event) => setCurrentPassword(event.target.value)}
             />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input
                 label="Mật khẩu mới"
                 type="password"

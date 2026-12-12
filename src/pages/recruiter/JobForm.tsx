@@ -308,10 +308,10 @@ function JobEditorForm({ job, categories, routeNotice, routeError }: JobEditorFo
       )}
 
       <form id="job-form" onSubmit={handleSaveDraft} noValidate>
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
           <fieldset disabled={readOnly || busy} className="min-w-0 space-y-5">
             <FormSection step={1} title="Thông tin chung" description="Ứng viên thấy những thông tin này đầu tiên.">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <Input
                     label="Tiêu đề tin"
@@ -372,7 +372,7 @@ function JobEditorForm({ job, categories, routeNotice, routeError }: JobEditorFo
                   onChange={setWorkplaceType}
                   options={WORKPLACE_ORDER.map((value) => ({ value, label: WORKPLACE_TYPE_LABELS[value] }))}
                 />
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Select
                     label="Cấp bậc"
                     value={experienceLevel}
@@ -408,7 +408,7 @@ function JobEditorForm({ job, categories, routeNotice, routeError }: JobEditorFo
               description="Để trống cả hai ô nếu lương thỏa thuận."
               aside={<span className="text-sm font-semibold whitespace-nowrap text-primary">{previewSalary}</span>}
             >
-              <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
                 <Input
                   label="Từ"
                   type="number"
@@ -716,7 +716,7 @@ export function RecruiterJobForm() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-9 w-56" />
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
           <Skeleton className="h-96 w-full rounded-panel" />
           <Skeleton className="h-64 w-full rounded-panel" />
         </div>
