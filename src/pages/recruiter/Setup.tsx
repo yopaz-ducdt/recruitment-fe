@@ -68,7 +68,11 @@ export function RecruiterSetup() {
     onSuccess: async () => {
       setLogoError(null);
       setNotice('Đã cập nhật logo công ty.');
-      await queryClient.invalidateQueries({ queryKey: foundationKeys.company() });
+      // The header reads the logo from the recruiter profile, so it must refresh too.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: foundationKeys.company() }),
+        queryClient.invalidateQueries({ queryKey: foundationKeys.recruiterProfile() }),
+      ]);
     },
     onError: (err) => setLogoError(extractApiErrors(err).generalError),
   });
