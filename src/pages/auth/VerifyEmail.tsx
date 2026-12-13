@@ -87,7 +87,7 @@ export const VerifyEmail: React.FC = () => {
           <p className="text-xs text-muted text-center">
             Tài khoản của bạn đã được kích hoạt. Hãy đăng nhập để bắt đầu!
           </p>
-          <Link to="/login">
+          <Link className="block" to="/login">
             <Button variant="primary" className="w-full">Đăng nhập ngay</Button>
           </Link>
         </div>

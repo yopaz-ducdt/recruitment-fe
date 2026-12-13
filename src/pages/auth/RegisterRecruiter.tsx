@@ -116,12 +116,12 @@ export const RegisterRecruiter: React.FC = () => {
             Nhập mã 6 chữ số trong email để kích hoạt tài khoản, sau đó thiết lập hồ sơ công ty.
           </p>
           <div className="space-y-2 pt-2">
-            <Link to={`/verify-email?email=${encodeURIComponent(email.trim().toLowerCase())}`}>
+            <Link className="block" to={`/verify-email?email=${encodeURIComponent(email.trim().toLowerCase())}`}>
               <Button variant="secondary" className="w-full">
                 Nhập mã xác thực
               </Button>
             </Link>
-            <Link to="/login">
+            <Link className="block" to="/login">
               <Button variant="outline" className="w-full">
                 Đi tới Đăng nhập
               </Button>

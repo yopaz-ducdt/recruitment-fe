@@ -1,4 +1,4 @@
-import { ChevronDownIcon, CloseIcon } from './icons';
+import { CloseIcon } from './icons';
 import {
   EMPLOYMENT_TYPE_LABELS,
   EXPERIENCE_LEVEL_LABELS,
@@ -95,9 +95,8 @@ export function JobResultToolbar({
         </p>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-line bg-surface px-3 py-2 text-sm font-medium text-ink">
+          <span className="inline-flex items-center rounded-[4px] border border-line bg-surface px-3 py-2 text-sm font-medium text-ink">
             Mới nhất
-            <ChevronDownIcon className="size-3.5 text-muted" />
           </span>
         </div>
       </div>
