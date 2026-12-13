@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -7,11 +7,18 @@ import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/hooks/useAuth';
 import { authApi } from '@/services/authApi';
 import { extractApiErrors, validateEmail } from '@/utils/validation';
+import type { UserRole } from '@/types/auth';
+
+const ROLE_HOME: Record<UserRole, string> = {
+  ADMIN: '/admin/dashboard',
+  RECRUITER: '/recruiter/dashboard',
+  CANDIDATE: '/jobs',
+};
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login } = useAuth();
+  const { login, user } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -53,11 +60,7 @@ export const Login: React.FC = () => {
       });
 
       const from = (location.state as { from?: { pathname: string } })?.from?.pathname;
-      const roleHome = {
-        ADMIN: '/admin/dashboard',
-        RECRUITER: '/recruiter/dashboard',
-        CANDIDATE: '/jobs',
-      }[profile.role];
+      const roleHome = ROLE_HOME[profile.role];
       // Guest links on public pages send their own path as "from" (e.g. /jobs), so only honor it inside the role's area.
       const isAllowedFrom = (path: string) => {
         if (profile.role === 'RECRUITER') return path.startsWith('/recruiter');
@@ -121,6 +124,12 @@ export const Login: React.FC = () => {
       });
     }
   };
+
+  // A signed-in user who opens or reloads /login goes back to their area.
+  // While this form signs in, handleSubmit does the navigation itself (it may honor the "from" path).
+  if (user && !isSubmitting) {
+    return <Navigate to={ROLE_HOME[user.role]} replace />;
+  }
 
   return (
     <Card className="w-full">

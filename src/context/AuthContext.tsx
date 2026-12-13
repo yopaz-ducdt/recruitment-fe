@@ -1,9 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { tokenStorage } from '@/services/apiClient';
+import { ACCESS_TOKEN_STORAGE_KEY, tokenStorage } from '@/services/apiClient';
 import { authApi } from '@/services/authApi';
+import { isAuthRejected } from '@/utils/httpStatus';
 import type { LoginRequest, MeResponse } from '@/types/auth';
 import { AuthContext } from './authContextDef';
+
+const PROFILE_RETRY_DELAY_MS = 2000;
+
+/** Loads the profile, retrying once on network errors or 5xx (e.g. the free-plan backend waking up). */
+const loadProfileWithRetry = async (): Promise<MeResponse> => {
+  try {
+    return await authApi.getMe();
+  } catch (error) {
+    if (isAuthRejected(error)) throw error;
+    await new Promise((resolve) => setTimeout(resolve, PROFILE_RETRY_DELAY_MS));
+    return authApi.getMe();
+  }
+};
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<MeResponse | null>(null);
@@ -22,6 +36,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
   }, [queryClient]);
 
+  // Keep tabs in step: signing out in one tab signs out the others, and signing in picks up the new account.
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== ACCESS_TOKEN_STORAGE_KEY && event.key !== null) return;
+      if (!tokenStorage.getAccessToken()) {
+        queryClient.clear();
+        setUser(null);
+        return;
+      }
+      // A token refresh in another tab changes the token but not the account, so only reload on a real sign-in.
+      if (event.oldValue === null) {
+        authApi
+          .getMe()
+          .then((profile) => {
+            queryClient.clear();
+            setUser(profile);
+          })
+          .catch(() => setUser(null));
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [queryClient]);
+
   useEffect(() => {
     const token = tokenStorage.getAccessToken();
     if (!token) {
@@ -29,13 +68,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     let isMounted = true;
-    authApi
-      .getMe()
+    loadProfileWithRetry()
       .then((profile) => {
         if (isMounted) setUser(profile);
       })
-      .catch(() => {
-        tokenStorage.clearTokens();
+      .catch((error: unknown) => {
+        // Keep the tokens on network errors or 5xx (e.g. the backend waking up), so a reload does not sign the user out.
+        if (isAuthRejected(error)) {
+          tokenStorage.clearTokens();
+        }
         if (isMounted) setUser(null);
       })
       .finally(() => {
