@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { tokenStorage } from '@/services/apiClient';
 import { authApi } from '@/services/authApi';
+import { isAuthRejected } from '@/utils/httpStatus';
 import type { LoginRequest, MeResponse } from '@/types/auth';
 import { AuthContext } from './authContextDef';
 
@@ -34,8 +35,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .then((profile) => {
         if (isMounted) setUser(profile);
       })
-      .catch(() => {
-        tokenStorage.clearTokens();
+      .catch((error: unknown) => {
+        // Keep the tokens on network errors or 5xx (e.g. the backend waking up), so a reload does not sign the user out.
+        if (isAuthRejected(error)) {
+          tokenStorage.clearTokens();
+        }
         if (isMounted) setUser(null);
       })
       .finally(() => {
