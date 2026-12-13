@@ -88,9 +88,11 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const response = await axios.post<ApiResponse<TokenResponse>>('/api/auth/refresh', {
-          refreshToken,
-        });
+        // Use the configured base URL: in production the API lives on another domain than the SPA.
+        const response = await axios.post<ApiResponse<TokenResponse>>(
+          `${apiClient.defaults.baseURL}/auth/refresh`,
+          { refreshToken },
+        );
 
         const newTokens = response.data.data;
         tokenStorage.setTokens(newTokens);
