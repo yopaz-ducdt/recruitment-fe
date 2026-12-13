@@ -2,7 +2,8 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import type { ApiResponse } from '@/types/api';
 import type { TokenResponse } from '@/types/auth';
 
-const TOKEN_KEY = 'recruitment_access_token';
+export const ACCESS_TOKEN_STORAGE_KEY = 'recruitment_access_token';
+const TOKEN_KEY = ACCESS_TOKEN_STORAGE_KEY;
 const REFRESH_TOKEN_KEY = 'recruitment_refresh_token';
 
 export const tokenStorage = {
@@ -42,12 +43,42 @@ apiClient.interceptors.request.use(
 );
 
 let isRefreshing = false;
+
+/**
+ * Exchanges the refresh token for a new pair. Tabs share localStorage, so a Web Lock makes them refresh one at a
+ * time: a tab that waited finds a token another tab already rotated and reuses it instead of sending the old one,
+ * which the backend would treat as a stolen token.
+ */
+const refreshTokens = async (staleRefreshToken: string): Promise<void> => {
+  const run = async (): Promise<void> => {
+    const currentRefreshToken = tokenStorage.getRefreshToken();
+    if (!currentRefreshToken) {
+      throw new Error('Missing refresh token');
+    }
+    if (currentRefreshToken !== staleRefreshToken) {
+      return;
+    }
+    // Use the configured base URL: in production the API lives on another domain than the SPA.
+    const response = await axios.post<ApiResponse<TokenResponse>>(
+      `${apiClient.defaults.baseURL}/auth/refresh`,
+      { refreshToken: currentRefreshToken },
+    );
+    tokenStorage.setTokens(response.data.data);
+  };
+
+  if (typeof navigator !== 'undefined' && navigator.locks) {
+    await navigator.locks.request('recruitment-token-refresh', run);
+  } else {
+    await run();
+  }
+};
+
 let failedQueue: Array<{
   resolve: (value?: unknown) => void;
   reject: (reason?: unknown) => void;
 }> = [];
 
-const processQueue = (error: AxiosError | null) => {
+const processQueue = (error: unknown) => {
   failedQueue.forEach((promise) => {
     if (error) {
       promise.reject(error);
@@ -88,23 +119,17 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        // Use the configured base URL: in production the API lives on another domain than the SPA.
-        const response = await axios.post<ApiResponse<TokenResponse>>(
-          `${apiClient.defaults.baseURL}/auth/refresh`,
-          { refreshToken },
-        );
+        await refreshTokens(refreshToken);
 
-        const newTokens = response.data.data;
-        tokenStorage.setTokens(newTokens);
-
-        if (originalRequest.headers) {
-          originalRequest.headers.Authorization = `Bearer ${newTokens.accessToken}`;
+        const accessToken = tokenStorage.getAccessToken();
+        if (originalRequest.headers && accessToken) {
+          originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         }
 
         processQueue(null);
         return apiClient(originalRequest);
       } catch (refreshError) {
-        processQueue(refreshError as AxiosError);
+        processQueue(refreshError);
         tokenStorage.clearTokens();
         window.dispatchEvent(new Event('auth:unauthorized'));
         return Promise.reject(refreshError);
