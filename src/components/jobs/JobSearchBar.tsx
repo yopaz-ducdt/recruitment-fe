@@ -48,7 +48,7 @@ export function JobSearchBar({ keyword, location, locations, onSubmit }: JobSear
     <form
       role="search"
       onSubmit={handleSubmit}
-      className="flex w-full flex-col gap-2 rounded-[8px] bg-surface p-2 shadow-[0_10px_40px_rgba(0,0,0,0.08)] sm:flex-row sm:items-center sm:gap-0 sm:p-0"
+      className="flex w-full flex-col gap-2 rounded-[24px] bg-surface p-2 shadow-[0_10px_40px_rgba(0,0,0,0.08)] sm:flex-row sm:items-center sm:gap-0 sm:rounded-full sm:p-0 sm:pl-2"
     >
       <div className="flex h-11 flex-1 items-center gap-2 px-2.5">
         <SearchIcon className="size-4 shrink-0 text-muted" />
@@ -58,7 +58,7 @@ export function JobSearchBar({ keyword, location, locations, onSubmit }: JobSear
           onChange={(event) => setDraftKeyword(event.target.value)}
           placeholder="Vị trí tuyển dụng, tên công ty..."
           aria-label="Vị trí tuyển dụng, tên công ty"
-          className="h-full w-full border-none bg-transparent text-sm text-ink outline-none placeholder:text-muted"
+          className="h-full w-full border-none bg-transparent text-sm text-ink outline-none focus-visible:outline-hidden! placeholder:text-muted"
         />
       </div>
 
