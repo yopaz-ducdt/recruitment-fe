@@ -96,7 +96,7 @@ export function RecruitmentDemandChart() {
                   />
                   <span className="min-w-0 flex-1 truncate text-sm text-ink">{segment.name}</span>
                   <span className="shrink-0 text-sm font-semibold text-ink-strong tabular-nums">
-                    {segment.percent}%
+                    {segment.percent.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%
                   </span>
                 </li>
               ))}
