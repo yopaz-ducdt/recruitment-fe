@@ -41,8 +41,7 @@ export const JobList = () => {
   const categories = categoriesQuery.data ?? [];
 
   const handleSearchSubmit = (keyword: string, location: string | null) => {
-    api.setKeyword(keyword);
-    api.setLocation(location);
+    api.setSearch(keyword, location);
   };
 
   const scrollToResults = () => {
