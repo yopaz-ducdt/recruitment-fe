@@ -132,9 +132,9 @@ export const AdminUsers = () => {
       header: <span className="sr-only">Hành động</span>,
       className: 'text-right',
       cell: (user) =>
-        // Không cho tự khóa tài khoản đang đăng nhập.
-        user.id === me?.id ? (
-          <span className="text-xs text-muted">Tài khoản của bạn</span>
+        // Backend không cho đổi trạng thái tài khoản quản trị viên.
+        user.role === 'ADMIN' ? (
+          <span className="text-xs text-muted">{user.id === me?.id ? 'Tài khoản của bạn' : 'Được bảo vệ'}</span>
         ) : (
           <Button size="sm" variant="outline" onClick={() => openEditor(user)}>
             Đổi trạng thái
