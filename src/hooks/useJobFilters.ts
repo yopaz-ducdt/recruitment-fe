@@ -59,7 +59,8 @@ const serializeSkills = (skills: SelectedSkill[]): string =>
 
 export interface JobFiltersApi {
   filters: JobSearchFilters;
-  setKeyword: (keyword: string) => void;
+  /** Keyword and location change together: two separate URL updates would overwrite each other. */
+  setSearch: (keyword: string, location: string | null) => void;
   setCategory: (id: number | null) => void;
   setLocation: (location: string | null) => void;
   setSalaryMin: (value: number | null) => void;
@@ -128,7 +129,7 @@ export function useJobFilters(): JobFiltersApi {
   return {
     filters,
     activeFilterCount,
-    setKeyword: (keyword) => mutate({ q: keyword.trim() || null }),
+    setSearch: (keyword, location) => mutate({ q: keyword.trim() || null, location }),
     setCategory: (id) => mutate({ category: id === null ? null : String(id) }),
     setLocation: (location) => mutate({ location }),
     setSalaryMin: (value) => mutate({ salaryMin: value === null ? null : String(value) }),
