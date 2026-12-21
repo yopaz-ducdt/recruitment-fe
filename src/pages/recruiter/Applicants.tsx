@@ -19,11 +19,11 @@ import { TablePagination } from '@/components/admin/TablePagination';
 import { JobStatusBadge } from '@/components/jobs/JobStatusBadge';
 import { ScoreBar, ScoreRing, SkillChips } from '@/components/recruiter/ScoreBar';
 import { applicationApi, applicationKeys } from '@/services/applicationApi';
-import { recruiterDashboardKeys } from '@/services/recruiterDashboardApi';
 import { recruiterJobApi, recruiterJobKeys } from '@/services/recruiterJobApi';
 import type { ApplicationStatus, RecruiterApplicationResponse } from '@/types/application';
 import { APPLICATION_STATUS_META, NEXT_APPLICATION_STATUSES } from '@/utils/applicationFormat';
 import { JOB_STATUS_META, formatDateTime } from '@/utils/jobFormat';
+import { patchRecruiterApplicationStatus } from '@/utils/dashboardCounts';
 import { extractApiErrors } from '@/utils/validation';
 
 const PAGE_SIZE = 20;
@@ -178,17 +178,15 @@ export function RecruiterApplicants() {
   });
 
   const changeStatus = useMutation({
-    mutationFn: ({ id, next }: { id: number; next: ApplicationStatus }) =>
+    mutationFn: ({ id, next }: { id: number; from: ApplicationStatus; next: ApplicationStatus }) =>
       applicationApi.changeStatus(id, { status: next, note: note.trim() }),
-    onSuccess: async (application) => {
+    onSuccess: async (application, { from }) => {
+      patchRecruiterApplicationStatus(queryClient, from, application.status);
       setActionError(null);
       setNote('');
       setSelected(application);
       setNotice(`${displayName(application)}: ${APPLICATION_STATUS_META[application.status].label}.`);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: applicationKeys.recruiterLists() }),
-        queryClient.invalidateQueries({ queryKey: recruiterDashboardKeys.all }),
-      ]);
+      await queryClient.invalidateQueries({ queryKey: applicationKeys.recruiterLists() });
     },
     onError: (error) => setActionError(extractApiErrors(error).generalError ?? 'Không đổi được trạng thái đơn.'),
   });
@@ -513,7 +511,7 @@ export function RecruiterApplicants() {
                     className="border-danger/50 text-danger hover:bg-danger-soft"
                     isLoading={changeStatus.isPending && changeStatus.variables?.next === 'REJECTED'}
                     disabled={changeStatus.isPending}
-                    onClick={() => changeStatus.mutate({ id: selected.id, next: 'REJECTED' })}
+                    onClick={() => changeStatus.mutate({ id: selected.id, from: selected.status, next: 'REJECTED' })}
                   >
                     Từ chối
                   </Button>
@@ -522,7 +520,7 @@ export function RecruiterApplicants() {
                   <Button
                     isLoading={changeStatus.isPending && changeStatus.variables?.next === forward}
                     disabled={changeStatus.isPending}
-                    onClick={() => changeStatus.mutate({ id: selected.id, next: forward })}
+                    onClick={() => changeStatus.mutate({ id: selected.id, from: selected.status, next: forward })}
                   >
                     {NEXT_STEP_LABEL[forward] ?? APPLICATION_STATUS_META[forward].label}
                   </Button>

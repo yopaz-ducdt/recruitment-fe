@@ -11,6 +11,7 @@ import { LayersIcon } from '@/components/admin/AdminIcons';
 import { adminDashboardApi, adminDashboardKeys } from '@/services/adminDashboardApi';
 import { adminOpsApi } from '@/services/adminOpsApi';
 import { formatAdminDateTime, modelStatusMeta, modelTaskLabel } from '@/utils/adminLabels';
+import { patchAdminDashboard } from '@/utils/dashboardCounts';
 import { extractApiErrors } from '@/utils/validation';
 import type {
   ModelTask,
@@ -97,7 +98,14 @@ export function AdminModelVersions() {
     onSuccess: (model) => {
       setLastModel(model);
       setNotice(`${model.modelName} ${model.version}: ${modelStatusMeta[model.status].label}.`);
-      void queryClient.invalidateQueries({ queryKey: adminDashboardKeys.all });
+      if (model.task === 'MATCHING') {
+        patchAdminDashboard(queryClient, (data) => {
+          if (model.status === 'ACTIVE') {
+            return { activeMatchingModel: { id: model.id, modelName: model.modelName, version: model.version } };
+          }
+          return data.activeMatchingModel?.id === model.id ? { activeMatchingModel: null } : {};
+        });
+      }
     },
   });
 

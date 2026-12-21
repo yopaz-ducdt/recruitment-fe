@@ -12,6 +12,7 @@ import { adminDashboardApi, adminDashboardKeys } from '@/services/adminDashboard
 import { adminOpsApi, adminOpsKeys } from '@/services/adminOpsApi';
 import type { AiJobResponse, AiJobStatus } from '@/types/adminOps';
 import { aiJobStatusMeta, aiTaskLabel, formatAdminDateTime } from '@/utils/adminLabels';
+import { patchAdminDashboard } from '@/utils/dashboardCounts';
 import { extractApiErrors } from '@/utils/validation';
 
 const PAGE_SIZE = 20;
@@ -69,10 +70,9 @@ export function AdminAiJobs() {
     onSuccess: async (job) => {
       setNotice(`Đã đưa tác vụ ${job.id.slice(0, 8)}… vào hàng đợi chạy lại.`);
       setActionError(null);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: adminOpsKeys.all }),
-        queryClient.invalidateQueries({ queryKey: adminDashboardKeys.all }),
-      ]);
+      // Chỉ tác vụ lỗi mới được thử lại.
+      patchAdminDashboard(queryClient, (data) => ({ failedAiJobs: Math.max(0, data.failedAiJobs - 1) }));
+      await queryClient.invalidateQueries({ queryKey: adminOpsKeys.all });
     },
     onError: (error) => setActionError(extractApiErrors(error).generalError ?? 'Không thử lại được tác vụ.'),
   });

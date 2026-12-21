@@ -10,10 +10,10 @@ import { StatusTabs, type StatusTab } from '@/components/admin/StatusTabs';
 import { TablePagination } from '@/components/admin/TablePagination';
 import { JobStatusBadge } from '@/components/jobs/JobStatusBadge';
 import { PublishJobModal } from '@/components/recruiter/PublishJobModal';
-import { recruiterDashboardKeys } from '@/services/recruiterDashboardApi';
 import { recruiterJobApi, recruiterJobKeys } from '@/services/recruiterJobApi';
 import type { JobStatus, JobStatusAction, RecruiterJobSummary } from '@/types/job';
 import { EMPLOYMENT_TYPE_LABELS, WORKPLACE_TYPE_LABELS, formatDate } from '@/utils/jobFormat';
+import { patchRecruiterJobStatus } from '@/utils/dashboardCounts';
 import { extractApiErrors } from '@/utils/validation';
 
 const PAGE_SIZE = 20;
@@ -57,17 +57,24 @@ export function RecruiterJobs() {
   });
 
   const changeStatus = useMutation({
-    mutationFn: ({ id, action, expiresAt }: { id: number; action: JobStatusAction; expiresAt?: string | null }) =>
+    mutationFn: ({
+      id,
+      action,
+      expiresAt,
+    }: {
+      id: number;
+      from: JobStatus;
+      action: JobStatusAction;
+      expiresAt?: string | null;
+    }) =>
       recruiterJobApi.changeStatus(id, { action, expiresAt }),
     onSuccess: async (job, variables) => {
       setActionError(null);
       setPublishing(null);
       setClosing(null);
       setNotice(`${ACTION_DONE[variables.action]} "${job.title}".`);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: recruiterJobKeys.all }),
-        queryClient.invalidateQueries({ queryKey: recruiterDashboardKeys.all }),
-      ]);
+      patchRecruiterJobStatus(queryClient, job, variables.from);
+      await queryClient.invalidateQueries({ queryKey: recruiterJobKeys.all });
     },
     onError: (error) => {
       setNotice(null);
@@ -83,7 +90,7 @@ export function RecruiterJobs() {
     changeStatus.reset();
     if (action === 'PUBLISH') setPublishing(job);
     else if (action === 'CLOSE') setClosing(job);
-    else changeStatus.mutate({ id: job.id, action });
+    else changeStatus.mutate({ id: job.id, from: job.status, action });
   };
 
   const tabs: StatusTab<JobStatus>[] = [
@@ -264,7 +271,7 @@ export function RecruiterJobs() {
             setPublishing(null);
             setActionError(null);
           }}
-          onConfirm={(expiresAt) => changeStatus.mutate({ id: publishing.id, action: 'PUBLISH', expiresAt })}
+          onConfirm={(expiresAt) => changeStatus.mutate({ id: publishing.id, from: publishing.status, action: 'PUBLISH', expiresAt })}
         />
       )}
 
@@ -281,7 +288,7 @@ export function RecruiterJobs() {
             <Button
               variant="danger"
               isLoading={changeStatus.isPending}
-              onClick={() => closing && changeStatus.mutate({ id: closing.id, action: 'CLOSE' })}
+              onClick={() => closing && changeStatus.mutate({ id: closing.id, from: closing.status, action: 'CLOSE' })}
             >
               Đóng tin
             </Button>

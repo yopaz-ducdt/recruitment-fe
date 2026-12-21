@@ -2,6 +2,8 @@ import React from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CANDIDATE_NAV } from '@/components/candidate/candidateNav';
+import { SidebarToggle } from '@/components/ui/SidebarToggle';
+import { useSidebarCollapse } from '@/hooks/useSidebarCollapse';
 import { useAuth } from '@/hooks/useAuth';
 import { isNotFound } from '@/utils/httpStatus';
 import { candidateApi, candidateKeys } from '@/services/candidateApi';
@@ -88,44 +90,62 @@ function ProfileSummary() {
 }
 
 /** Two-column account area: TopCV-style menu on the left, page on the right. */
-export const CandidateAccountLayout: React.FC = () => (
-  <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
-    <aside className="hidden overflow-hidden rounded-panel border border-line bg-surface shadow-panel lg:sticky lg:top-20 lg:block">
-      <ProfileSummary />
-      <nav aria-label="Menu tài khoản ứng viên" className="space-y-4 p-3">
-        {CANDIDATE_NAV.map((group) => (
-          <div key={group.label}>
-            <p className="mb-1 px-3 text-[11px] font-semibold tracking-wide text-muted-light uppercase">{group.label}</p>
-            <ul className="space-y-0.5">
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <li key={item.to}>
-                    <NavLink to={item.to} className={itemClass}>
-                      <Icon className="size-[18px] shrink-0" />
-                      <span className="truncate">{item.label}</span>
-                    </NavLink>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </nav>
-    </aside>
+export const CandidateAccountLayout: React.FC = () => {
+  const { collapsed, toggle } = useSidebarCollapse();
 
-    <div className="min-w-0 space-y-4">
-      <nav
-        aria-label="Menu tài khoản ứng viên"
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
-      >
-        {CANDIDATE_NAV.flatMap((group) => group.items).map((item) => (
-          <NavLink key={item.to} to={item.to} className={pillClass}>
-            {item.label}
-          </NavLink>
-        ))}
-      </nav>
-      <Outlet />
+  return (
+    <div
+      className={`grid grid-cols-1 items-start gap-5 transition-[grid-template-columns] duration-300 ease-in-out motion-reduce:transition-none ${
+        collapsed ? 'lg:grid-cols-[0px_minmax(0,1fr)]' : 'lg:grid-cols-[260px_minmax(0,1fr)]'
+      }`}
+    >
+      <div className="relative hidden min-w-0 lg:sticky lg:top-20 lg:block">
+        <div className="overflow-hidden rounded-panel">
+          <aside
+            inert={collapsed}
+            className={`w-[260px] overflow-hidden rounded-panel border border-line bg-surface shadow-panel transition-[translate,opacity] duration-300 ease-in-out motion-reduce:transition-none ${
+              collapsed ? '-translate-x-full opacity-0' : ''
+            }`}
+          >
+            <ProfileSummary />
+            <nav aria-label="Menu tài khoản ứng viên" className="space-y-4 p-3">
+              {CANDIDATE_NAV.map((group) => (
+                <div key={group.label}>
+                  <p className="mb-1 px-3 text-[11px] font-semibold tracking-wide text-muted-light uppercase">{group.label}</p>
+                  <ul className="space-y-0.5">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <li key={item.to}>
+                          <NavLink to={item.to} className={itemClass}>
+                            <Icon className="size-[18px] shrink-0" />
+                            <span className="truncate">{item.label}</span>
+                          </NavLink>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </nav>
+          </aside>
+        </div>
+        <SidebarToggle collapsed={collapsed} onToggle={toggle} className="top-4" />
+      </div>
+
+      <div className="min-w-0 space-y-4">
+        <nav
+          aria-label="Menu tài khoản ứng viên"
+          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
+        >
+          {CANDIDATE_NAV.flatMap((group) => group.items).map((item) => (
+            <NavLink key={item.to} to={item.to} className={pillClass}>
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+        <Outlet />
+      </div>
     </div>
-  </div>
-);
+  );
+};
