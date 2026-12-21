@@ -52,6 +52,10 @@ export const adminOpsApi = {
   retryAiJob: async (id: string): Promise<AiJobResponse> =>
     unwrap(await apiClient.post(`/admin/ai-jobs/${id}/retry`)),
 
+  /** POST /api/admin/ai-jobs/retry-failed */
+  retryFailedAiJobs: async (): Promise<{ retried: number; remaining: number }> =>
+    unwrap(await apiClient.post('/admin/ai-jobs/retry-failed')),
+
   /** GET /api/admin/settings */
   settings: async (): Promise<SystemSettingResponse[]> =>
     unwrap(await apiClient.get('/admin/settings')),

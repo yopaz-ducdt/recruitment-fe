@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { DataTable, type DataTableColumn } from '@/components/admin/DataTable';
 import { StatusTabs, type StatusTab } from '@/components/admin/StatusTabs';
@@ -75,6 +76,23 @@ export function AdminAiJobs() {
       await queryClient.invalidateQueries({ queryKey: adminOpsKeys.all });
     },
     onError: (error) => setActionError(extractApiErrors(error).generalError ?? 'Không thử lại được tác vụ.'),
+  });
+
+  const [confirmingAll, setConfirmingAll] = useState(false);
+  const failedCount = summaryQuery.data?.failedAiJobs ?? 0;
+  const retryAll = useMutation({
+    mutationFn: adminOpsApi.retryFailedAiJobs,
+    onSuccess: async ({ retried, remaining }) => {
+      setNotice(
+        `Đã đưa ${retried} tác vụ vào hàng đợi chạy lại.` +
+          (remaining > 0 ? ` Còn ${remaining} tác vụ lỗi, bấm lần nữa để chạy tiếp.` : ''),
+      );
+      patchAdminDashboard(queryClient, () => ({ failedAiJobs: remaining }));
+      setPage(0);
+      await queryClient.invalidateQueries({ queryKey: adminOpsKeys.all });
+    },
+    onError: (error) => setActionError(extractApiErrors(error).generalError ?? 'Không chạy lại được các tác vụ.'),
+    onSettled: () => setConfirmingAll(false),
   });
 
   const toggle = (id: string) =>
@@ -175,6 +193,21 @@ export function AdminAiJobs() {
       {notice && <Alert type="success" message={notice} />}
       {actionError && <Alert type="error" message={actionError} />}
 
+      {failedCount > 0 && (
+        <div className="flex justify-end">
+          <Button
+            variant="outline"
+            onClick={() => {
+              setNotice(null);
+              setActionError(null);
+              setConfirmingAll(true);
+            }}
+          >
+            Chạy lại tất cả tác vụ lỗi ({failedCount})
+          </Button>
+        </div>
+      )}
+
       <StatusTabs
         tabs={tabs}
         value={status}
@@ -212,6 +245,27 @@ export function AdminAiJobs() {
           )
         }
       />
+
+      <Modal
+        open={confirmingAll}
+        onClose={() => !retryAll.isPending && setConfirmingAll(false)}
+        title="Chạy lại tất cả tác vụ lỗi"
+        description={`${failedCount} tác vụ`}
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setConfirmingAll(false)} disabled={retryAll.isPending}>
+              Hủy
+            </Button>
+            <Button isLoading={retryAll.isPending} onClick={() => retryAll.mutate()}>
+              Chạy lại
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm text-ink">
+          Nếu nguyên nhân lỗi chưa được xử lý (ví dụ worker hoặc dịch vụ AI đang hỏng), các tác vụ sẽ lỗi lại.
+        </p>
+      </Modal>
     </div>
   );
 }
