@@ -71,6 +71,8 @@ export interface SelectedSkill {
 }
 
 /** Query of `GET /api/jobs`; every field mirrors `JobSearchRequest` in the backend. */
+export type JobSort = 'NEWEST' | 'SALARY_DESC';
+
 export interface JobSearchFilters {
   keyword: string;
   skills: SelectedSkill[];
@@ -81,6 +83,7 @@ export interface JobSearchFilters {
   salaryMin: number | null;
   salaryCurrency: string;
   categoryId: number | null;
+  sort: JobSort;
   page: number;
   size: number;
 }

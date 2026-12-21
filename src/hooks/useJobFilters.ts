@@ -4,6 +4,7 @@ import type {
   EmploymentType,
   ExperienceLevel,
   JobSearchFilters,
+  JobSort,
   SelectedSkill,
   WorkplaceType,
 } from '@/types/job';
@@ -69,6 +70,7 @@ export interface JobFiltersApi {
   setWorkplaceType: (value: WorkplaceType | null) => void;
   addSkill: (skill: SelectedSkill) => void;
   removeSkill: (skillId: number) => void;
+  setSort: (sort: JobSort) => void;
   setPage: (page: number) => void;
   clearAll: () => void;
   activeFilterCount: number;
@@ -88,6 +90,7 @@ export function useJobFilters(): JobFiltersApi {
       salaryMin: parseNumber(searchParams.get('salaryMin')),
       salaryCurrency: 'VND',
       categoryId: parseNumber(searchParams.get('category')),
+      sort: searchParams.get('sort') === 'salary' ? 'SALARY_DESC' : 'NEWEST',
       page: Math.max(parseNumber(searchParams.get('page')) ?? 0, 0),
       size: PAGE_SIZE,
     }),
@@ -145,6 +148,7 @@ export function useJobFilters(): JobFiltersApi {
       const next = filters.skills.filter((item) => item.skillId !== skillId);
       mutate({ skill: next.length ? serializeSkills(next) : null });
     },
+    setSort: (sort) => mutate({ sort: sort === 'SALARY_DESC' ? 'salary' : null }),
     setPage: (page) => mutate({ page: page > 0 ? String(page) : null }, { keepPage: true }),
     clearAll: () => setSearchParams(new URLSearchParams(), { replace: true }),
   };

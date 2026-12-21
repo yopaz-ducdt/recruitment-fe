@@ -30,11 +30,15 @@ const toQueryParams = (filters: JobSearchFilters): Record<string, string | numbe
     params.salaryCurrency = filters.salaryCurrency;
   }
   if (filters.categoryId !== null) params.categoryId = filters.categoryId;
+  if (filters.sort !== 'NEWEST') {
+    params.sort = filters.sort;
+    params.salaryCurrency = filters.salaryCurrency;
+  }
   return params;
 };
 
 export const jobApi = {
-  /** GET /api/jobs — published jobs of verified companies, newest first. */
+  /** GET /api/jobs — published jobs of verified companies, ordered by `sort`. */
   search: async (filters: JobSearchFilters): Promise<PageResponse<JobSummary>> =>
     unwrap(await apiClient.get('/jobs', { params: toQueryParams(filters) })),
 
