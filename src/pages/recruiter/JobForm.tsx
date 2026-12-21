@@ -15,7 +15,6 @@ import { FormSection, Segmented } from '@/components/recruiter/FormSection';
 import { PublishJobModal } from '@/components/recruiter/PublishJobModal';
 import { useRecruiterProfile } from '@/hooks/useRecruiterProfile';
 import { foundationApi, foundationKeys } from '@/services/foundationApi';
-import { recruiterDashboardKeys } from '@/services/recruiterDashboardApi';
 import { recruiterJobApi, recruiterJobKeys } from '@/services/recruiterJobApi';
 import type { CategoryTreeNode } from '@/types/foundation';
 import type {
@@ -35,6 +34,7 @@ import {
   formatExperience,
   formatSalary,
 } from '@/utils/jobFormat';
+import { patchRecruiterJobStatus } from '@/utils/dashboardCounts';
 import { extractApiErrors } from '@/utils/validation';
 
 const EMPLOYMENT_ORDER: EmploymentType[] = ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERNSHIP', 'FREELANCE'];
@@ -127,16 +127,13 @@ function JobEditorForm({ job, categories, routeNotice, routeError }: JobEditorFo
   const buildSkills = (): JobSkillInput[] =>
     skills.map((skill) => ({ skillId: skill.skillId, isRequired: skill.isRequired, weight: Number(skill.weight) || 1 }));
 
-  const invalidate = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: recruiterJobKeys.all }),
-      queryClient.invalidateQueries({ queryKey: recruiterDashboardKeys.all }),
-    ]);
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: recruiterJobKeys.all });
 
   const publishJob = useMutation({
     mutationFn: ({ id, expiresAt }: { id: number; expiresAt: string | null }) =>
       recruiterJobApi.changeStatus(id, { action: 'PUBLISH', expiresAt }),
-    onSuccess: async () => {
+    onSuccess: async (published) => {
+      patchRecruiterJobStatus(queryClient, published, job?.status ?? 'DRAFT');
       await invalidate();
       navigate('/recruiter/jobs', { replace: true });
     },
@@ -159,6 +156,7 @@ function JobEditorForm({ job, categories, routeNotice, routeError }: JobEditorFo
       return { saved, publishAt };
     },
     onSuccess: async ({ saved, publishAt }) => {
+      if (!job) patchRecruiterJobStatus(queryClient, saved, null);
       await invalidate();
       if (publishAt !== undefined) {
         publishJob.mutate({ id: saved.id, expiresAt: publishAt });

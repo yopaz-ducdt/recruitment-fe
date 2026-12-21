@@ -20,6 +20,16 @@ const STEPS = [
   { title: 'Đăng tin và nhận hồ sơ', description: 'Tin đăng hiển thị với ứng viên, AI gợi ý ứng viên phù hợp.' },
 ];
 
+/** Cùng tông viền, chữ và nền với Alert, theo trạng thái duyệt công ty. */
+const headerToneClass = {
+  neutral: 'border-line bg-surface-muted text-muted',
+  primary: 'border-primary/30 bg-primary-soft text-primary',
+  ai: 'border-ai/30 bg-ai-soft text-ai',
+  success: 'border-success/30 bg-success-soft text-success',
+  warning: 'border-warning/30 bg-warning-soft text-warning',
+  danger: 'border-danger/30 bg-danger-soft text-danger',
+};
+
 export function RecruiterSetup() {
   const queryClient = useQueryClient();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -153,22 +163,23 @@ export function RecruiterSetup() {
 
   return (
     <div className="space-y-5">
-      <section className="overflow-hidden rounded-panel border border-line bg-surface shadow-panel">
-        <div className="h-24 bg-linear-to-r from-brand-from to-brand-to" />
-        <div className="flex flex-col gap-4 px-6 pb-5 sm:flex-row sm:items-end">
-          <span className="-mt-10 flex size-20 shrink-0 items-center justify-center rounded-panel border-4 border-surface bg-primary-soft text-3xl font-bold text-primary uppercase shadow-panel">
+      <section className={`rounded-control border ${headerToneClass[meta.tone]}`}>
+        <div className="flex flex-col gap-4 p-3.5 sm:flex-row sm:items-center">
+          <span className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-panel border border-line bg-surface text-3xl font-bold text-primary uppercase">
             {company.logoUrl ? (
-              <img src={company.logoUrl} alt="" className="size-full rounded-[6px] object-cover" />
+              <img src={company.logoUrl} alt="" className="size-full object-cover" />
             ) : (
               company.name.charAt(0)
             )}
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-xl font-bold text-ink-strong">{company.name}</h1>
-              <Badge variant={meta.tone}>{meta.label}</Badge>
+              <h1 className="truncate text-xl font-bold">{company.name}</h1>
+              <Badge variant={meta.tone} className="border border-current/30 bg-surface!">
+                {meta.label}
+              </Badge>
             </div>
-            <p className="mt-0.5 text-[13px] text-muted">
+            <p className="mt-0.5 text-sm">
               MST {company.taxCode} · Quyền của bạn: {membershipRoleLabel[company.myRole]}
               {company.verifiedAt ? ` · Xác minh ${formatAdminDateTime(company.verifiedAt)}` : ''}
             </p>

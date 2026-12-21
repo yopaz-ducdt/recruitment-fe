@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { SidebarToggle } from '@/components/ui/SidebarToggle';
+import { useSidebarCollapse } from '@/hooks/useSidebarCollapse';
 import { useAuth } from '@/hooks/useAuth';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { findAdminNavItem } from '@/components/admin/adminNav';
@@ -16,6 +18,11 @@ export const AdminLayout: React.FC = () => {
   const { pathname } = useLocation();
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
   const drawerOpen = drawerPath === pathname;
+  const toggleDrawer = useCallback(
+    () => setDrawerPath((path) => (path === pathname ? null : pathname)),
+    [pathname],
+  );
+  const { collapsed, toggle } = useSidebarCollapse(toggleDrawer);
 
   const summaryQuery = useQuery({
     queryKey: adminDashboardKeys.all,
@@ -48,9 +55,24 @@ export const AdminLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-canvas lg:pl-64">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">
-        <AdminSidebar summary={summaryQuery.data} />
+    <div
+      className={`min-h-screen bg-canvas transition-[padding] duration-300 ease-in-out motion-reduce:transition-none ${
+        collapsed ? '' : 'lg:pl-64'
+      }`}
+    >
+      <aside
+        className={`fixed inset-y-0 left-0 z-30 hidden w-64 transition-[translate] duration-300 ease-in-out motion-reduce:transition-none lg:block ${
+          collapsed ? '-translate-x-full' : ''
+        }`}
+      >
+        <div className="h-full" inert={collapsed}>
+          <AdminSidebar summary={summaryQuery.data} />
+        </div>
+        <SidebarToggle
+          collapsed={collapsed}
+          onToggle={toggle}
+          className={`top-[50px] ${collapsed ? 'translate-x-[18px]' : ''}`}
+        />
       </aside>
 
       {drawerOpen && (

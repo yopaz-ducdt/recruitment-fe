@@ -22,7 +22,7 @@ export function Badge({
 }: BadgeProps) {
   return (
     <span
-      className={`inline-flex min-h-6 items-center rounded-full px-2.5 py-1 text-xs font-semibold leading-none ${variantClasses[variant]} ${className}`}
+      className={`inline-flex min-h-6 items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold leading-none ${variantClasses[variant]} ${className}`}
       {...props}
     />
   )

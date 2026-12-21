@@ -111,7 +111,7 @@ export const RegisterCandidate: React.FC = () => {
 
       {successMessage ? (
         <div className="space-y-4">
-          <Alert type="success" title="Đăng ký thành công" message={successMessage} />
+          <Alert type="success" message={successMessage} />
           <p className="text-xs text-muted text-center">
             Nhập mã 6 chữ số trong email để kích hoạt tài khoản trước khi đăng nhập.
           </p>

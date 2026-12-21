@@ -16,9 +16,10 @@ import { adminDashboardApi, adminDashboardKeys } from '@/services/adminDashboard
 import { foundationApi, foundationKeys } from '@/services/foundationApi';
 import type { AdminCompanyResponse, CompanyStatus } from '@/types/foundation';
 import { companyStatusMeta, formatAdminDateTime } from '@/utils/adminLabels';
+import { moveCount, patchAdminDashboard } from '@/utils/dashboardCounts';
 import { extractApiErrors } from '@/utils/validation';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 interface CompanyAction {
   target: CompanyStatus;
@@ -93,9 +94,12 @@ export function CompanyApprovals() {
   const detail = detailQuery.data;
 
   const updateStatus = useMutation({
-    mutationFn: ({ id, target, note }: { id: number; target: CompanyStatus; note?: string }) =>
+    mutationFn: ({ id, target, note }: { id: number; from: CompanyStatus; target: CompanyStatus; note?: string }) =>
       foundationApi.updateCompanyStatus(id, { status: target, reason: note }),
-    onSuccess: async (company) => {
+    onSuccess: async (company, { from }) => {
+      patchAdminDashboard(queryClient, (data) => ({
+        companiesByStatus: moveCount(data.companiesByStatus, from, company.status),
+      }));
       setPending(null);
       setReason('');
       setFeedback({
@@ -105,7 +109,6 @@ export function CompanyApprovals() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['foundation', 'admin-companies'] }),
         queryClient.invalidateQueries({ queryKey: ['foundation', 'admin-company'] }),
-        queryClient.invalidateQueries({ queryKey: adminDashboardKeys.all }),
       ]);
     },
     onError: (error) => {
@@ -121,7 +124,7 @@ export function CompanyApprovals() {
       setPending({ company, target });
       return;
     }
-    updateStatus.mutate({ id: company.id, target });
+    updateStatus.mutate({ id: company.id, from: company.status, target });
   };
 
   const tabs: StatusTab<CompanyStatus>[] = [
@@ -137,24 +140,32 @@ export function CompanyApprovals() {
       key: 'company',
       header: 'Doanh nghiệp',
       cell: (company) => (
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex max-w-60 min-w-0 items-center gap-3">
           <CompanyAvatar name={company.name} logoUrl={company.logoUrl} />
           <div className="min-w-0">
-            <p className="truncate font-semibold text-ink-strong">{company.name}</p>
-            <p className="truncate text-xs text-muted">{company.industry || 'Chưa có ngành'}</p>
+            <p className="truncate font-semibold text-ink-strong" title={company.name}>
+              {company.name}
+            </p>
+            <p className="truncate text-xs text-muted" title={company.industry ?? undefined}>
+              {company.industry || 'Chưa có ngành'}
+            </p>
           </div>
         </div>
       ),
     },
-    { key: 'tax', header: 'Mã số thuế', cell: (company) => <span className="tabular-nums">{company.taxCode}</span> },
+    { key: 'tax', header: 'Mã số thuế', cell: (company) => <span className="tabular-nums">{company.taxCode || '—'}</span> },
     {
       key: 'owner',
       header: 'Người tạo',
       cell: (company) =>
         company.owner ? (
-          <div className="min-w-0">
-            <p className="truncate">{company.owner.fullName}</p>
-            <p className="truncate text-xs text-muted">{company.owner.email}</p>
+          <div className="max-w-44 min-w-0">
+            <p className="truncate" title={company.owner.fullName}>
+              {company.owner.fullName}
+            </p>
+            <p className="truncate text-xs text-muted" title={company.owner.email}>
+              {company.owner.email}
+            </p>
           </div>
         ) : (
           '—'
@@ -163,15 +174,15 @@ export function CompanyApprovals() {
     {
       key: 'members',
       header: 'Thành viên',
-      headerClassName: 'text-right',
-      className: 'text-right tabular-nums',
+      headerClassName: 'text-center',
+      className: 'text-center tabular-nums',
       cell: (company) => company.memberCount,
     },
     {
       key: 'created',
       header: 'Ngày gửi',
       className: 'whitespace-nowrap text-muted tabular-nums',
-      cell: (company) => formatAdminDateTime(company.createdAt),
+      cell: (company) => new Date(company.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }),
     },
     {
       key: 'status',
@@ -192,7 +203,7 @@ export function CompanyApprovals() {
               key={action.target}
               size="sm"
               variant={action.variant === 'danger' ? 'outline' : action.variant}
-              className={action.variant === 'danger' ? 'border-danger/50 text-danger hover:bg-danger-soft' : ''}
+              className={action.variant === 'danger' ? 'border-danger/50! text-danger! hover:bg-danger-soft!' : ''}
               disabled={updateStatus.isPending}
               onClick={() => runAction(company, action.target)}
             >
@@ -205,6 +216,11 @@ export function CompanyApprovals() {
   ];
 
   const result = companiesQuery.data;
+
+  // Duyệt hết hàng của trang cuối thì lùi về trang trước, tránh kẹt ở trang rỗng.
+  if (result && page > 0 && page >= result.totalPages) {
+    setPage(Math.max(0, result.totalPages - 1));
+  }
 
   return (
     <div className="space-y-5">
@@ -371,7 +387,7 @@ export function CompanyApprovals() {
               isLoading={updateStatus.isPending}
               disabled={!reason.trim()}
               onClick={() =>
-                pending && updateStatus.mutate({ id: pending.company.id, target: pending.target, note: reason.trim() })
+                pending && updateStatus.mutate({ id: pending.company.id, from: pending.company.status, target: pending.target, note: reason.trim() })
               }
             >
               Xác nhận

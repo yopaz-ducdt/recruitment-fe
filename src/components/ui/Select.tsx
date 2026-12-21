@@ -29,7 +29,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
       .join(' ') || undefined
 
   return (
-    <div className="grid gap-1.5">
+    <div className="grid content-start gap-1.5">
       {label && (
         <label htmlFor={id} className="text-sm font-medium text-ink">
           {label}

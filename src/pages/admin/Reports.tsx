@@ -13,6 +13,7 @@ import { adminDashboardApi, adminDashboardKeys } from '@/services/adminDashboard
 import { reportApi, reportKeys } from '@/services/reportApi';
 import type { ReportResponse, ReportStatus } from '@/types/report';
 import { formatAdminDateTime, reportStatusMeta, reportTargetLabel } from '@/utils/adminLabels';
+import { patchAdminDashboard } from '@/utils/dashboardCounts';
 import { extractApiErrors } from '@/utils/validation';
 
 const PAGE_SIZE = 20;
@@ -51,15 +52,15 @@ export function AdminReports() {
   const handle = useMutation({
     mutationFn: (report: ReportResponse) =>
       reportApi.handle(report.id, { status: outcome, note: note.trim() || undefined }),
-    onSuccess: async (report) => {
+    onSuccess: async (report, previous) => {
+      if (previous.status === 'OPEN' && report.status !== 'OPEN') {
+        patchAdminDashboard(queryClient, (data) => ({ openReports: Math.max(0, data.openReports - 1) }));
+      }
       setSelected(null);
       setNote('');
       setActionError(null);
       setNotice(`Báo cáo #${report.id}: ${reportStatusMeta[report.status].label}.`);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: reportKeys.all }),
-        queryClient.invalidateQueries({ queryKey: adminDashboardKeys.all }),
-      ]);
+      await queryClient.invalidateQueries({ queryKey: reportKeys.all });
     },
     onError: (error) => setActionError(extractApiErrors(error).generalError ?? 'Không xử lý được báo cáo.'),
   });

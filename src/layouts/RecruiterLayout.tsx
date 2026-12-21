@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Badge } from '@/components/ui/Badge';
 import { BellIcon, LogoutIcon, MenuIcon } from '@/components/admin/AdminIcons';
 import { RecruiterSidebar } from '@/components/recruiter/RecruiterSidebar';
 import { buildRecruiterNav, findRecruiterNavItem } from '@/components/recruiter/recruiterNav';
+import { SidebarToggle } from '@/components/ui/SidebarToggle';
+import { useSidebarCollapse } from '@/hooks/useSidebarCollapse';
 import { useAuth } from '@/hooks/useAuth';
 import { useRecruiterProfile } from '@/hooks/useRecruiterProfile';
 import { foundationApi, foundationKeys } from '@/services/foundationApi';
@@ -59,6 +61,11 @@ export const RecruiterLayout: React.FC = () => {
   const { pathname } = useLocation();
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
   const drawerOpen = drawerPath === pathname;
+  const toggleDrawer = useCallback(
+    () => setDrawerPath((path) => (path === pathname ? null : pathname)),
+    [pathname],
+  );
+  const { collapsed, toggle } = useSidebarCollapse(toggleDrawer);
   const { company, canManageCompany } = useRecruiterProfile();
 
   const groups = useMemo(
@@ -97,9 +104,24 @@ export const RecruiterLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-canvas lg:pl-64">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">
-        <RecruiterSidebar groups={groups} active={active} pendingJoinRequests={pendingJoinRequests} />
+    <div
+      className={`min-h-screen bg-canvas transition-[padding] duration-300 ease-in-out motion-reduce:transition-none ${
+        collapsed ? '' : 'lg:pl-64'
+      }`}
+    >
+      <aside
+        className={`fixed inset-y-0 left-0 z-30 hidden w-64 transition-[translate] duration-300 ease-in-out motion-reduce:transition-none lg:block ${
+          collapsed ? '-translate-x-full' : ''
+        }`}
+      >
+        <div className="h-full" inert={collapsed}>
+          <RecruiterSidebar groups={groups} active={active} pendingJoinRequests={pendingJoinRequests} />
+        </div>
+        <SidebarToggle
+          collapsed={collapsed}
+          onToggle={toggle}
+          className={`top-[50px] ${collapsed ? 'translate-x-[18px]' : ''}`}
+        />
       </aside>
 
       {drawerOpen && (
