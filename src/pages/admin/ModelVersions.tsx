@@ -9,7 +9,9 @@ import { Textarea } from '@/components/ui/Textarea';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { LayersIcon } from '@/components/admin/AdminIcons';
 import { adminDashboardApi, adminDashboardKeys } from '@/services/adminDashboardApi';
-import { adminOpsApi } from '@/services/adminOpsApi';
+import { DataTable, type DataTableColumn } from '@/components/admin/DataTable';
+import { TablePagination } from '@/components/admin/TablePagination';
+import { adminOpsApi, adminOpsKeys } from '@/services/adminOpsApi';
 import { formatAdminDateTime, modelStatusMeta, modelTaskLabel } from '@/utils/adminLabels';
 import { patchAdminDashboard } from '@/utils/dashboardCounts';
 import { extractApiErrors } from '@/utils/validation';
@@ -21,42 +23,7 @@ import type {
 } from '@/types/adminOps';
 
 const panelClass = 'rounded-panel border border-line bg-surface p-6 shadow-panel';
-
-function ModelCard({ model }: { model: ModelVersionResponse }) {
-  const meta = modelStatusMeta[model.status];
-  const metrics = model.metrics ? Object.entries(model.metrics) : [];
-  return (
-    <div className="space-y-3 rounded-panel border border-line p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="text-sm font-semibold text-ink-strong">
-          {model.modelName} <span className="text-muted">· {model.version}</span>
-        </p>
-        <Badge variant={meta.tone}>{meta.label}</Badge>
-        <Badge variant="ai">{modelTaskLabel[model.task]}</Badge>
-      </div>
-      <dl className="grid grid-cols-2 gap-2 text-xs">
-        <dt className="text-muted">Mã</dt>
-        <dd className="text-ink tabular-nums">#{model.id}</dd>
-        <dt className="text-muted">Số chiều vector</dt>
-        <dd className="text-ink tabular-nums">{model.embeddingDimensions ?? '—'}</dd>
-        <dt className="text-muted">Đường dẫn</dt>
-        <dd className="break-all text-ink">{model.artifactUri || '—'}</dd>
-        <dt className="text-muted">Tạo lúc</dt>
-        <dd className="text-ink tabular-nums">{formatAdminDateTime(model.createdAt)}</dd>
-      </dl>
-      {metrics.length > 0 && (
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-control bg-surface-muted p-2.5 font-mono text-[11px]">
-          {metrics.map(([key, value]) => (
-            <div key={key} className="contents">
-              <dt className="text-muted">{key}</dt>
-              <dd className="break-all text-ink">{typeof value === 'object' ? JSON.stringify(value) : String(value)}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </div>
-  );
-}
+const PAGE_SIZE = 10;
 
 export function AdminModelVersions() {
   const queryClient = useQueryClient();
@@ -73,16 +40,23 @@ export function AdminModelVersions() {
   const [embeddingDimensions, setEmbeddingDimensions] = useState('');
   const [metricsText, setMetricsText] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const [manageId, setManageId] = useState('');
-  const [lastModel, setLastModel] = useState<ModelVersionResponse | null>(null);
+  const [page, setPage] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const versionsQuery = useQuery({
+    queryKey: adminOpsKeys.modelVersions(page),
+    queryFn: () => adminOpsApi.modelVersions(page, PAGE_SIZE),
+  });
+  const result = versionsQuery.data;
+  const refreshVersions = () =>
+    queryClient.invalidateQueries({ queryKey: [...adminOpsKeys.all, 'model-versions'] });
 
   const register = useMutation({
     mutationFn: (payload: RegisterModelVersionRequest) =>
       adminOpsApi.registerModelVersion(payload),
     onSuccess: (model) => {
-      setLastModel(model);
-      setManageId(String(model.id));
+      setPage(0);
+      void refreshVersions();
       setNotice(`Đã đăng ký ${model.modelName} ${model.version} ở trạng thái Nháp.`);
       setModelName('');
       setVersion('');
@@ -96,7 +70,7 @@ export function AdminModelVersions() {
     mutationFn: ({ id, status }: { id: number; status: ModelVersionStatus }) =>
       adminOpsApi.updateModelVersionStatus(id, { status }),
     onSuccess: (model) => {
-      setLastModel(model);
+      void refreshVersions();
       setNotice(`${model.modelName} ${model.version}: ${modelStatusMeta[model.status].label}.`);
       if (model.task === 'MATCHING') {
         patchAdminDashboard(queryClient, (data) => {
@@ -156,22 +130,77 @@ export function AdminModelVersions() {
     });
   };
 
-  const handleStatus = (status: ModelVersionStatus) => {
-    const id = Number(manageId);
-    if (!Number.isInteger(id) || id <= 0) {
-      setFieldError('Mã phiên bản phải là số nguyên dương.');
-      return;
-    }
-    setFieldError(null);
+  const handleStatus = (id: number, status: ModelVersionStatus) => {
     setNotice(null);
+    register.reset();
     changeStatus.mutate({ id, status });
   };
+
+  const columns: DataTableColumn<ModelVersionResponse>[] = [
+    {
+      key: 'model',
+      header: 'Mô hình',
+      cell: (model) => (
+        <div className="max-w-64 min-w-0">
+          <p className="truncate font-semibold text-ink-strong" title={model.modelName}>
+            {model.modelName} <span className="font-normal text-muted">· {model.version}</span>
+          </p>
+          <p className="truncate text-xs text-muted" title={model.artifactUri ?? undefined}>
+            #{model.id}
+            {model.embeddingDimensions ? ` · ${model.embeddingDimensions} chiều` : ''}
+            {model.artifactUri ? ` · ${model.artifactUri}` : ''}
+          </p>
+        </div>
+      ),
+    },
+    { key: 'task', header: 'Tác vụ', cell: (model) => <Badge variant="ai">{modelTaskLabel[model.task]}</Badge> },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      cell: (model) => <Badge variant={modelStatusMeta[model.status].tone}>{modelStatusMeta[model.status].label}</Badge>,
+    },
+    {
+      key: 'created',
+      header: 'Tạo lúc',
+      className: 'whitespace-nowrap text-muted tabular-nums',
+      cell: (model) => formatAdminDateTime(model.createdAt),
+    },
+    {
+      key: 'actions',
+      header: <span className="sr-only">Hành động</span>,
+      className: 'text-right',
+      cell: (model) => (
+        <div className="flex justify-end gap-1.5">
+          {model.status !== 'ACTIVE' && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={changeStatus.isPending}
+              onClick={() => handleStatus(model.id, 'ACTIVE')}
+            >
+              Kích hoạt
+            </Button>
+          )}
+          {model.status !== 'RETIRED' && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={changeStatus.isPending}
+              onClick={() => handleStatus(model.id, 'RETIRED')}
+            >
+              Ngừng dùng
+            </Button>
+          )}
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-5">
       <AdminPageHeader
         title="Phiên bản mô hình"
-        description="Đăng ký phiên bản mô hình AI và đổi trạng thái Nháp → Đang dùng → Ngừng dùng. Mỗi nhiệm vụ chỉ có một phiên bản Đang dùng. Worker AI tự quản lý phiên bản; trang này dùng khi cần can thiệp tay."
+        description="Xem, đăng ký phiên bản mô hình AI và đổi trạng thái Nháp → Đang dùng → Ngừng dùng. Mỗi nhiệm vụ chỉ có một phiên bản Đang dùng. Worker AI tự quản lý phiên bản; trang này dùng khi cần can thiệp tay."
       />
 
       <div className="flex flex-wrap items-center gap-3 rounded-panel border border-primary/30 bg-primary-soft px-4 py-3 text-sm">
@@ -187,15 +216,32 @@ export function AdminModelVersions() {
         )}
       </div>
 
-      <Alert
-        type="info"
-        message="Backend chưa có API lấy danh sách phiên bản, nên trang này chỉ đăng ký mới và đổi trạng thái theo mã phiên bản."
-      />
       {notice && <Alert type="success" message={notice} />}
       {actionError && <Alert type="error" message={actionError} />}
       {fieldError && <Alert type="error" message={fieldError} />}
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <DataTable
+        columns={columns}
+        rows={result?.items}
+        rowKey={(model) => model.id}
+        loading={versionsQuery.isPending}
+        error={versionsQuery.error?.message ?? null}
+        onRetry={() => void versionsQuery.refetch()}
+        emptyTitle="Chưa có phiên bản mô hình"
+        emptyDescription="Đăng ký phiên bản mới ở biểu mẫu bên dưới."
+        footer={
+          result && (
+            <TablePagination
+              page={result.page}
+              size={result.size}
+              totalElements={result.totalElements}
+              totalPages={result.totalPages}
+              onChange={setPage}
+            />
+          )
+        }
+      />
+
         <section className={panelClass}>
           <h2 className="text-base font-bold text-ink-strong">Đăng ký phiên bản mới</h2>
           <p className="mt-1 text-[13px] text-muted">
@@ -262,55 +308,6 @@ export function AdminModelVersions() {
             </Button>
           </form>
         </section>
-
-        <section className={`${panelClass} space-y-4`}>
-          <div>
-            <h2 className="text-base font-bold text-ink-strong">Đổi trạng thái theo mã</h2>
-            <p className="mt-1 text-[12px] leading-5 text-muted">
-              Muốn kích hoạt bản mới thì phải ngừng bản đang dùng trước.
-            </p>
-          </div>
-          <Input
-            label="Mã phiên bản"
-            type="number"
-            min={1}
-            step={1}
-            value={manageId}
-            onChange={(event) => setManageId(event.target.value)}
-          />
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              isLoading={changeStatus.isPending && changeStatus.variables?.status === 'ACTIVE'}
-              onClick={() => handleStatus('ACTIVE')}
-            >
-              Kích hoạt
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              isLoading={
-                changeStatus.isPending && changeStatus.variables?.status === 'RETIRED'
-              }
-              onClick={() => handleStatus('RETIRED')}
-            >
-              Ngừng dùng
-            </Button>
-          </div>
-
-          {lastModel && (
-            <div className="border-t border-line pt-4">
-              <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">
-                Kết quả gần nhất
-              </p>
-              <div className="mt-2">
-                <ModelCard model={lastModel} />
-              </div>
-            </div>
-          )}
-        </section>
-      </div>
     </div>
   );
 }

@@ -110,6 +110,7 @@ function RelatedJobs({ job }: { job: JobDetail }) {
     experienceLevel: null,
     salaryMin: null,
     salaryCurrency: 'VND',
+    sort: 'NEWEST',
     categoryId: job.category?.id ?? null,
     page: 0,
     size: 6,

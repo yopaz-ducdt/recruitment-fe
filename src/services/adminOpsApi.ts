@@ -18,6 +18,7 @@ export const adminOpsKeys = {
   auditLogs: (query: AdminAuditLogQuery) => [...adminOpsKeys.all, 'audit-logs', query] as const,
   aiJobs: (query: AdminAiJobQuery) => [...adminOpsKeys.all, 'ai-jobs', query] as const,
   settings: () => [...adminOpsKeys.all, 'settings'] as const,
+  modelVersions: (page: number) => [...adminOpsKeys.all, 'model-versions', page] as const,
 };
 
 export const adminOpsApi = {
@@ -61,6 +62,10 @@ export const adminOpsApi = {
     payload: UpdateSystemSettingRequest,
   ): Promise<SystemSettingResponse> =>
     unwrap(await apiClient.put(`/admin/settings/${key}`, payload)),
+
+  /** GET /api/admin/model-versions */
+  modelVersions: async (page: number, size: number): Promise<PageResponse<ModelVersionResponse>> =>
+    unwrap(await apiClient.get('/admin/model-versions', { params: { page, size } })),
 
   /** POST /api/admin/model-versions */
   registerModelVersion: async (

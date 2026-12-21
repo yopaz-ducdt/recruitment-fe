@@ -7,6 +7,7 @@ import {
 } from '@/utils/jobFormat';
 import type { JobFiltersApi } from '@/hooks/useJobFilters';
 import type { CategoryTreeNode } from '@/types/foundation';
+import type { JobSort } from '@/types/job';
 
 interface JobResultToolbarProps {
   total: number;
@@ -95,9 +96,15 @@ export function JobResultToolbar({
         </p>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center rounded-[4px] border border-line bg-surface px-3 py-2 text-sm font-medium text-ink">
-            Mới nhất
-          </span>
+          <select
+            aria-label="Sắp xếp"
+            value={filters.sort}
+            onChange={(event) => api.setSort(event.target.value as JobSort)}
+            className="rounded-[4px] border border-line bg-surface px-3 py-2 text-sm font-medium text-ink"
+          >
+            <option value="NEWEST">Mới nhất</option>
+            <option value="SALARY_DESC">Lương cao nhất (VND)</option>
+          </select>
         </div>
       </div>
 
