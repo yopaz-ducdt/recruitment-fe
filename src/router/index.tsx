@@ -33,6 +33,7 @@ import { RecruiterDashboard } from '@/pages/recruiter/Dashboard';
 import { RecruiterSetup } from '@/pages/recruiter/Setup';
 import { JoinCompany } from '@/pages/recruiter/JoinCompany';
 import { CompanyJoinRequests } from '@/pages/recruiter/JoinRequests';
+import { CompanyMembers } from '@/pages/recruiter/CompanyMembers';
 import { RecruiterJobs } from '@/pages/recruiter/Jobs';
 import { RecruiterJobForm } from '@/pages/recruiter/JobForm';
 import { RecruiterApplicants } from '@/pages/recruiter/Applicants';
@@ -130,6 +131,7 @@ export const router = createBrowserRouter([
               { path: '/recruiter/company', element: <RecruiterSetup /> },
               { path: '/recruiter/join', element: <JoinCompany /> },
               { path: '/recruiter/join-requests', element: <CompanyJoinRequests /> },
+              { path: '/recruiter/members', element: <CompanyMembers /> },
               { path: '/recruiter/profile', element: <RecruiterProfilePage /> },
               { path: '/recruiter/notifications', element: <NotificationSettings /> },
               { path: '/recruiter/notification-center', element: <NotificationCenter /> },

@@ -43,7 +43,10 @@ export function CompanyJoinRequests() {
     onSuccess: async (request) => {
       setActionError(null);
       setNotice(`Đã duyệt ${request.requester.fullName} vào công ty.`);
-      await invalidate();
+      await Promise.all([
+        invalidate(),
+        queryClient.invalidateQueries({ queryKey: foundationKeys.companyMembers() }),
+      ]);
     },
     onError: fail,
   });
@@ -67,7 +70,7 @@ export function CompanyJoinRequests() {
     return (
       <div className="space-y-5">
         <AdminPageHeader title="Yêu cầu tham gia" />
-        <Alert type="info" message="Chỉ chủ sở hữu hoặc quản trị công ty mới xử lý được yêu cầu tham gia." />
+        <Alert type="info" message="Chỉ chủ sở hữu hoặc quản lý công ty mới xử lý được yêu cầu tham gia." />
       </div>
     );
   }

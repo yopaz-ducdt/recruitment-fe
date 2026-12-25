@@ -159,6 +159,20 @@ export interface CompanyJoinRequestResponse {
   reviewedAt: string | null;
 }
 
+export interface CompanyMemberResponse {
+  userId: number;
+  email: string;
+  fullName: string;
+  jobTitle: string | null;
+  phone: string | null;
+  membershipRole: MembershipRole;
+  joinedAt: string;
+}
+
+export interface UpdateMemberRoleRequest {
+  role: Exclude<MembershipRole, 'OWNER'>;
+}
+
 export interface RejectJoinRequestRequest {
   reason: string;
 }

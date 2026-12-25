@@ -8,6 +8,7 @@ import type {
   CategoryResponse,
   CategoryTreeNode,
   CompanyJoinRequestResponse,
+  CompanyMemberResponse,
   CompanyResponse,
   CompanySummaryResponse,
   CreateCompanyRequest,
@@ -20,6 +21,7 @@ import type {
   SkillResponse,
   UpdateCompanyRequest,
   UpdateCompanyStatusRequest,
+  UpdateMemberRoleRequest,
   UpdateRecruiterProfileRequest,
   RecruiterProfileResponse,
 } from '@/types/foundation';
@@ -35,6 +37,7 @@ export const foundationKeys = {
   myJoinRequests: () => [...foundationKeys.all, 'my-join-requests'] as const,
   companyJoinRequests: (status: JoinRequestStatus | 'ALL') =>
     [...foundationKeys.all, 'company-join-requests', status] as const,
+  companyMembers: () => [...foundationKeys.all, 'company-members'] as const,
   adminCompanies: (query: AdminCompanyQuery) =>
     [...foundationKeys.all, 'admin-companies', query] as const,
   adminCompany: (id: number) => [...foundationKeys.all, 'admin-company', id] as const,
@@ -130,6 +133,15 @@ export const foundationApi = {
     payload: RejectJoinRequestRequest,
   ): Promise<CompanyJoinRequestResponse> =>
     unwrap(await apiClient.post(`/companies/me/join-requests/${id}/reject`, payload)),
+
+  getCompanyMembers: async (): Promise<CompanyMemberResponse[]> =>
+    unwrap(await apiClient.get('/companies/me/members')),
+
+  updateMemberRole: async (
+    userId: number,
+    payload: UpdateMemberRoleRequest,
+  ): Promise<CompanyMemberResponse> =>
+    unwrap(await apiClient.patch(`/companies/me/members/${userId}/role`, payload)),
 
   getAdminCompanies: async (
     query: AdminCompanyQuery,
