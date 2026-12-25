@@ -41,7 +41,7 @@ export function JoinCompany() {
     onSuccess: async (request) => {
       setSelected(null);
       setFormError(null);
-      setNotice(`Đã gửi yêu cầu tham gia ${request.company.name}. Chờ chủ sở hữu hoặc quản trị công ty duyệt.`);
+      setNotice(`Đã gửi yêu cầu tham gia ${request.company.name}. Chờ chủ sở hữu hoặc quản lý công ty duyệt.`);
       await queryClient.invalidateQueries({ queryKey: foundationKeys.myJoinRequests() });
     },
     onError: (error) => setFormError(extractApiErrors(error).generalError ?? 'Không gửi được yêu cầu.'),
@@ -210,7 +210,7 @@ export function JoinCompany() {
         open={selected !== null}
         onClose={() => !createRequest.isPending && setSelected(null)}
         title={`Xin tham gia ${selected?.name ?? ''}`}
-        description="Chủ sở hữu hoặc quản trị công ty sẽ xem thông tin này để duyệt."
+        description="Chủ sở hữu hoặc quản lý công ty sẽ xem thông tin này để duyệt."
       >
         <form key={selected?.id} onSubmit={handleSubmit} noValidate className="space-y-4">
           {formError && <Alert type="error" message={formError} />}

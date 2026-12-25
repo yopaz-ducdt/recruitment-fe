@@ -5,6 +5,7 @@ import {
   BuildingIcon,
   DashboardIcon,
   PlusIcon,
+  UserCogIcon,
   UserIcon,
   UserPlusIcon,
   UsersGroupIcon,
@@ -54,7 +55,10 @@ export const buildRecruiterNav = ({ hasCompany, canManageCompany }: NavOptions):
       { to: '/recruiter/company', label: hasCompany ? 'Hồ sơ công ty' : 'Đăng ký công ty', icon: BuildingIcon },
       ...(hasCompany
         ? canManageCompany
-          ? [{ to: '/recruiter/join-requests', label: 'Yêu cầu tham gia', icon: UserPlusIcon }]
+          ? [
+              { to: '/recruiter/members', label: 'Thành viên', icon: UserCogIcon },
+              { to: '/recruiter/join-requests', label: 'Yêu cầu tham gia', icon: UserPlusIcon },
+            ]
           : []
         : [{ to: '/recruiter/join', label: 'Tham gia công ty', icon: UserPlusIcon }]),
     ],

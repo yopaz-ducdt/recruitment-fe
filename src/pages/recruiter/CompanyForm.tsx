@@ -75,7 +75,7 @@ export function CompanyForm({
       {!canManage && (
         <Alert
           type="info"
-          message="Bạn là thành viên nên chỉ xem được thông tin. Liên hệ chủ sở hữu hoặc quản trị công ty để chỉnh sửa."
+          message="Bạn là thành viên nên chỉ xem được thông tin. Liên hệ chủ sở hữu hoặc quản lý công ty để chỉnh sửa."
         />
       )}
       {error && <Alert type="error" message={error} />}

@@ -158,7 +158,7 @@ export function RecruiterSetup() {
     company.status === 'SUSPENDED'
       ? 'Công ty đang bị tạm ngưng nên không thể đổi logo.'
       : company.myRole === 'MEMBER'
-        ? 'Chỉ chủ sở hữu và quản trị viên mới đổi được logo.'
+        ? 'Chỉ chủ sở hữu và quản lý công ty mới đổi được logo.'
         : null;
 
   return (
@@ -223,13 +223,18 @@ export function RecruiterSetup() {
           <section className="rounded-panel border border-line bg-surface p-5 text-sm shadow-panel">
             <p className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">Thành viên công ty</p>
             <p className="text-[13px] leading-5 text-muted">
-              Đồng nghiệp tìm công ty theo tên hoặc mã số thuế rồi gửi yêu cầu tham gia. Chủ sở hữu và quản trị duyệt yêu
+              Đồng nghiệp tìm công ty theo tên hoặc mã số thuế rồi gửi yêu cầu tham gia. Chủ sở hữu và quản lý duyệt yêu
               cầu.
             </p>
             {company.myRole !== 'MEMBER' && (
-              <Link to="/recruiter/join-requests" className="mt-3 inline-block text-sm font-semibold text-primary hover:underline">
-                Xem yêu cầu tham gia →
-              </Link>
+              <div className="mt-3 flex flex-col items-start gap-1.5">
+                <Link to="/recruiter/members" className="text-sm font-semibold text-primary hover:underline">
+                  Xem thành viên →
+                </Link>
+                <Link to="/recruiter/join-requests" className="text-sm font-semibold text-primary hover:underline">
+                  Xem yêu cầu tham gia →
+                </Link>
+              </div>
             )}
           </section>
           <section className="rounded-panel border border-line bg-surface p-5 text-sm shadow-panel">

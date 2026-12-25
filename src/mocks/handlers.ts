@@ -566,7 +566,7 @@ export const handlers = [
       reviewedAt: null,
     };
     myJoinRequests.unshift(created);
-    return ok(created, 'Gửi yêu cầu gia nhập công ty thành công. Đang chờ quản trị viên công ty duyệt.', 201);
+    return ok(created, 'Gửi yêu cầu gia nhập công ty thành công. Đang chờ chủ sở hữu hoặc quản lý công ty duyệt.', 201);
   }),
   http.get('/api/recruiter/join-requests', () =>
     ok(myJoinRequests, 'Lấy danh sách yêu cầu gia nhập thành công.'),

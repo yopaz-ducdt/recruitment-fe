@@ -25,7 +25,7 @@ export const joinRequestStatusMeta: Record<JoinRequestStatus, StatusMeta> = {
 
 export const membershipRoleLabel: Record<MembershipRole, string> = {
   OWNER: 'Chủ sở hữu',
-  ADMIN: 'Quản trị',
+  ADMIN: 'Quản lý',
   MEMBER: 'Thành viên',
 };
 
@@ -92,6 +92,7 @@ export const auditActionLabel: Record<string, string> = {
   COMPANY_REACTIVATED: 'Mở khóa doanh nghiệp',
   COMPANY_JOIN_APPROVED: 'Duyệt yêu cầu tham gia công ty',
   COMPANY_JOIN_REJECTED: 'Từ chối yêu cầu tham gia công ty',
+  COMPANY_MEMBER_ROLE_CHANGED: 'Đổi vai trò thành viên công ty',
   REPORT_RESOLVED: 'Xử lý báo cáo',
   REPORT_DISMISSED: 'Bác bỏ báo cáo',
   SETTING_UPDATED: 'Đổi cài đặt hệ thống',
@@ -104,6 +105,7 @@ export const auditActionLabel: Record<string, string> = {
 export const auditEntityLabel: Record<string, string> = {
   COMPANY: 'Doanh nghiệp',
   COMPANY_JOIN_REQUEST: 'Yêu cầu tham gia',
+  COMPANY_MEMBER: 'Thành viên công ty',
   REPORT: 'Báo cáo',
   SETTING: 'Cài đặt',
   MODEL_VERSION: 'Phiên bản mô hình',
